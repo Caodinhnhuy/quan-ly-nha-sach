@@ -8,11 +8,39 @@ namespace QL_NhaSach
     public partial class frmPhieuNhap : Form
     {
         DBConnect db = new DBConnect();
-        SqlDataAdapter ada_PN, ada_CTPN;
+
+        // Biến lưu Mã Nhân Viên (MANV)
+        private string manv;
+
+        // Biến cờ để kiểm soát việc tự động thay đổi giá trị
+        private bool isChangingSelection = false;
+
+        // Biến để theo dõi trạng thái hiện tại
+        private bool isAddingNew = false;
+        private bool isEditing = false;
 
         public frmPhieuNhap()
         {
             InitializeComponent();
+        }
+
+        public frmPhieuNhap(string maNV)
+        {
+            InitializeComponent();
+            this.manv = maNV;
+        }
+
+        // Hàm tạo Mã Phiếu Nhập mới
+        private void GenerateNewMaPN()
+        {
+            Random rd = new Random();
+            string newMaPN;
+            do
+            {
+                newMaPN = "PN" + rd.Next(0, 999999).ToString("D6");
+            } while (db.checkExit("PHIEUNHAP", "MAPN", newMaPN));
+
+            txt_maphieu.Text = newMaPN;
         }
 
         private void frmPhieuNhap_Load(object sender, EventArgs e)
@@ -20,18 +48,51 @@ namespace QL_NhaSach
             LoadDataGridView_PN();
             LoadCombobox_Sach();
             ResetControl();
+
+            txt_nhanvien.Text = manv;
+            GenerateNewMaPN();
         }
 
+        // LOAD DATAGRIDVIEW - TẠO MỚI HOÀN TOÀN MỖI LẦN
         private void LoadDataGridView_PN()
         {
-            string strSQL = "SELECT * FROM CHITIETPHIEUNHAP";
-            ada_CTPN = db.getDataAdapter(strSQL, "CHITIETPHIEUNHAP");
-            dtgv_ctpn.DataSource = db.Dset.Tables["CHITIETPHIEUNHAP"];
+            try
+            {
+                // Query lấy dữ liệu chi tiết phiếu nhập
+                string strSQL = @"
+            SELECT CTPN.MAPN,
+                   PN.NGAYNHAP,
+                   CTPN.MASACH,
+                   S.TENSACH,
+                   CTPN.SOLUONG,
+                   CTPN.GIANHAP,
+               CTPN.THANHTIEN
+            FROM CHITIETPHIEUNHAP CTPN
+            JOIN SACH S ON CTPN.MASACH = S.MASACH
+            JOIN PHIEUNHAP PN ON CTPN.MAPN = PN.MAPN
+            ORDER BY PN.NGAYNHAP DESC, CTPN.MAPN";
 
-            DataColumn[] pk = new DataColumn[2];
-            pk[0] = db.Dset.Tables["CHITIETPHIEUNHAP"].Columns["MAPN"];
-            pk[1] = db.Dset.Tables["CHITIETPHIEUNHAP"].Columns["MASACH"];
-            db.Dset.Tables["CHITIETPHIEUNHAP"].PrimaryKey = pk;
+                // LẤY DATATABLE MỚI HOÀN TOÀN - KHÔNG DÙNG CACHE
+                DataTable dt = db.getDataTable(strSQL, "CHITIETPHIEUNHAP_NEW");
+
+                // GÁN DATASOURCE MỚI HOÀN TOÀN
+                dtgv_ctpn.DataSource = null;
+                dtgv_ctpn.DataSource = dt;
+                dtgv_ctpn.AutoGenerateColumns = false;
+
+                // Clear selection
+                dtgv_ctpn.ClearSelection();
+
+                // Xóa DataTable cũ khỏi Dataset để tránh trùng lặp
+                if (db.Dset.Tables.Contains("CHITIETPHIEUNHAP_NEW"))
+                {
+                    db.Dset.Tables.Remove("CHITIETPHIEUNHAP_NEW");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi load dữ liệu: " + ex.Message);
+            }
         }
 
         private void LoadCombobox_Sach()
@@ -40,15 +101,18 @@ namespace QL_NhaSach
             DataTable dtb = db.getDataTable(sql, "SACH");
 
             cbo_masach.DataSource = dtb;
-            cbo_masach.DisplayMember = "MASACH";   // Hiển thị mã sách
-            cbo_masach.ValueMember = "MASACH";     // Giá trị thực tế cũng là mã sách
+            cbo_masach.DisplayMember = "MASACH";
+            cbo_masach.ValueMember = "MASACH";
             cbo_masach.SelectedIndex = -1;
-
-            txt_tensach.ReadOnly = true;           // Không cho nhập trực tiếp
         }
 
         private void ResetControl()
         {
+            // Clear tất cả controls
+            ClearAllDataBindings();
+            ClearAllControls();
+
+            // Set trạng thái controls
             txt_maphieu.Enabled = false;
             txt_nhanvien.Enabled = false;
             dtp_ngaynhap.Enabled = false;
@@ -57,38 +121,62 @@ namespace QL_NhaSach
             txt_gianhap.Enabled = false;
             txt_tensach.Enabled = false;
 
+            // Set trạng thái buttons
             btn_them.Enabled = true;
             btn_luu.Enabled = false;
             btn_sua.Enabled = false;
             btn_xoa.Enabled = false;
 
-            databinding(db.Dset.Tables["CHITIETPHIEUNHAP"]);
+            isAddingNew = false;
+            isEditing = false;
+            dtgv_ctpn.Enabled = true;
+
+            // Generate mã phiếu nhập mới cho lần thêm tiếp theo
+            GenerateNewMaPN();
+            txt_nhanvien.Text = manv;
         }
 
-        private void databinding(DataTable ptable)
+        private void ClearAllDataBindings()
         {
+            // XÓA TẤT CẢ DATABINDINGS
+            foreach (Control control in this.Controls)
+            {
+                control.DataBindings.Clear();
+            }
+
+            // Xóa riêng các control chính để chắc chắn
             txt_maphieu.DataBindings.Clear();
-            txt_nhanvien.DataBindings.Clear();
             dtp_ngaynhap.DataBindings.Clear();
             cbo_masach.DataBindings.Clear();
             txt_soluong.DataBindings.Clear();
             txt_gianhap.DataBindings.Clear();
-
-            if (ptable == null) return;
-
-            txt_maphieu.DataBindings.Add(new Binding("Text", ptable, "MAPN", true, DataSourceUpdateMode.Never));
-            cbo_masach.DataBindings.Add(new Binding("SelectedValue", ptable, "MASACH", true, DataSourceUpdateMode.Never));
-            txt_soluong.DataBindings.Add(new Binding("Text", ptable, "SOLUONG", true, DataSourceUpdateMode.Never));
-            txt_gianhap.DataBindings.Add(new Binding("Text", ptable, "GIANHAP", true, DataSourceUpdateMode.Never));
+            txt_tensach.DataBindings.Clear();
         }
 
-        // Khi chọn mã sách thì hiện ra tên sách
+        private void ClearAllControls()
+        {
+            // CHỈ CLEAR KHI KHÔNG Ở CHẾ ĐỘ THÊM/ SỬA
+            if (!isAddingNew && !isEditing)
+            {
+                txt_soluong.Clear();
+                txt_gianhap.Clear();
+                txt_tensach.Clear();
+                cbo_masach.SelectedIndex = -1;
+                dtp_ngaynhap.Value = DateTime.Now;
+            }
+        }
+
+        // --- SỰ KIỆN TƯƠNG TÁC SÁCH ---
         private void cbo_masach_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (isChangingSelection) return;
+
             if (cbo_masach.SelectedIndex >= 0)
             {
+                isChangingSelection = true;
                 DataRowView row = (DataRowView)cbo_masach.SelectedItem;
                 txt_tensach.Text = row["TENSACH"].ToString();
+                isChangingSelection = false;
             }
             else
             {
@@ -96,54 +184,128 @@ namespace QL_NhaSach
             }
         }
 
-        // Khi gõ tên sách → tự động chọn mã sách
         private void txt_tensach_TextChanged(object sender, EventArgs e)
         {
-            string tenSach = txt_tensach.Text.Trim();
-            if (string.IsNullOrEmpty(tenSach)) return;
+            if (isChangingSelection) return;
+
+            string tenSachInput = txt_tensach.Text.Trim();
+            if (string.IsNullOrEmpty(tenSachInput))
+            {
+                isChangingSelection = true;
+                cbo_masach.SelectedIndex = -1;
+                isChangingSelection = false;
+                return;
+            }
+
+            isChangingSelection = true;
+            bool found = false;
+            string tenSachLower = tenSachInput.ToLower();
 
             foreach (DataRowView item in cbo_masach.Items)
             {
-                if (item["TENSACH"].ToString().StartsWith(tenSach, StringComparison.OrdinalIgnoreCase))
+                string tenSachDB = item["TENSACH"].ToString().ToLower();
+                if (tenSachDB.StartsWith(tenSachLower))
                 {
                     cbo_masach.SelectedValue = item["MASACH"].ToString();
+                    found = true;
                     break;
                 }
             }
+
+            if (!found) cbo_masach.SelectedIndex = -1;
+            isChangingSelection = false;
         }
 
+        private void txt_tensach_Leave(object sender, EventArgs e)
+        {
+            if (isChangingSelection) return;
+
+            string tenSachInput = txt_tensach.Text.Trim();
+            if (string.IsNullOrEmpty(tenSachInput))
+            {
+                isChangingSelection = true;
+                cbo_masach.SelectedIndex = -1;
+                isChangingSelection = false;
+                return;
+            }
+
+            isChangingSelection = true;
+            bool found = false;
+
+            foreach (DataRowView item in cbo_masach.Items)
+            {
+                string tenSachDB = item["TENSACH"].ToString();
+                if (string.Equals(tenSachDB, tenSachInput, StringComparison.OrdinalIgnoreCase))
+                {
+                    cbo_masach.SelectedValue = item["MASACH"].ToString();
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                MessageBox.Show("Tên sách không tồn tại!", "Thông báo");
+                cbo_masach.SelectedIndex = -1;
+                txt_tensach.Clear();
+            }
+
+            isChangingSelection = false;
+        }
+
+        // --- SỰ KIỆN NÚT ---
         private void btn_them_Click(object sender, EventArgs e)
         {
-            btn_luu.Enabled = true;
-            btn_xoa.Enabled = btn_sua.Enabled = false;
+            ClearAllDataBindings();
+            ClearAllControls();
 
-            txt_maphieu.Enabled = true;
-            txt_nhanvien.Enabled = true;
+            btn_luu.Enabled = true;
+            btn_xoa.Enabled = false;
+            btn_sua.Enabled = false;
+            btn_them.Enabled = false;
+
+            txt_maphieu.Enabled = false;
+            txt_nhanvien.Enabled = false;
             dtp_ngaynhap.Enabled = true;
             cbo_masach.Enabled = true;
             txt_soluong.Enabled = true;
             txt_gianhap.Enabled = true;
+            txt_tensach.Enabled = true;
 
             dtgv_ctpn.Enabled = false;
 
-            txt_maphieu.Clear();
-            txt_nhanvien.Clear();
+            GenerateNewMaPN();
+            txt_nhanvien.Text = manv;
+            dtp_ngaynhap.Value = DateTime.Now;
+
             cbo_masach.SelectedIndex = -1;
             txt_soluong.Clear();
             txt_gianhap.Clear();
             txt_tensach.Clear();
 
-            txt_maphieu.Focus();
+            isAddingNew = true;
+            isEditing = false;
+            txt_tensach.Focus();
         }
 
         private void btn_sua_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrEmpty(txt_maphieu.Text.Trim()) || cbo_masach.SelectedIndex == -1)
+            {
+                MessageBox.Show("Vui lòng chọn phiếu nhập để sửa");
+                return;
+            }
+
             btn_luu.Enabled = true;
-            txt_nhanvien.Enabled = true;
-            dtp_ngaynhap.Enabled = true;
-            cbo_masach.Enabled = true;
+            btn_them.Enabled = false;
+            dtp_ngaynhap.Enabled = false;
+            cbo_masach.Enabled = false;
             txt_soluong.Enabled = true;
             txt_gianhap.Enabled = true;
+            txt_tensach.Enabled = false;
+
+            isAddingNew = false;
+            isEditing = true;
         }
 
         private void btn_xoa_Click(object sender, EventArgs e)
@@ -157,108 +319,288 @@ namespace QL_NhaSach
                 return;
             }
 
+            if (MessageBox.Show("Bạn có chắc chắn muốn xoá?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes)
+                return;
+
             try
             {
-                DataRow dr = db.Dset.Tables["CHITIETPHIEUNHAP"].Rows.Find(new object[] { maPN, maSach });
-                if (dr == null)
+                db.openConnect();
+
+                // Lấy số lượng trước khi xóa để cập nhật lại tồn kho
+                int soluong = 0;
+                using (SqlCommand cmdGetQty = new SqlCommand("SELECT SOLUONG FROM CHITIETPHIEUNHAP WHERE MAPN=@MAPN AND MASACH=@MASACH", db.Connect))
                 {
-                    MessageBox.Show("Không tìm thấy chi tiết phiếu nhập này");
-                    return;
+                    cmdGetQty.Parameters.AddWithValue("@MAPN", maPN);
+                    cmdGetQty.Parameters.AddWithValue("@MASACH", maSach);
+                    object result = cmdGetQty.ExecuteScalar();
+                    if (result != null && result != DBNull.Value)
+                    {
+                        soluong = Convert.ToInt32(result);
+                    }
                 }
 
-                DialogResult confirmResult = MessageBox.Show("Bạn có chắc chắn muốn xoá dòng này không?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (confirmResult == DialogResult.Yes)
+                using (SqlTransaction tr = db.Connect.BeginTransaction())
                 {
-                    dr.Delete();
-                    SqlCommandBuilder cmdBuilder = new SqlCommandBuilder(ada_CTPN);
-                    ada_CTPN.Update(db.Dset, "CHITIETPHIEUNHAP");
+                    // Xóa chi tiết phiếu nhập
+                    using (SqlCommand cmd = new SqlCommand("DELETE FROM CHITIETPHIEUNHAP WHERE MAPN=@MAPN AND MASACH=@MASACH", db.Connect, tr))
+                    {
+                        cmd.Parameters.AddWithValue("@MAPN", maPN);
+                        cmd.Parameters.AddWithValue("@MASACH", maSach);
+                        int affected = cmd.ExecuteNonQuery();
 
-                    MessageBox.Show("Xoá thành công");
-                    ResetControl();
+                        if (affected > 0)
+                        {
+                            // Cập nhật lại tồn kho sách
+                            using (SqlCommand cmdUpS = new SqlCommand("UPDATE SACH SET SL = SL - @SL WHERE MASACH=@MASACH", db.Connect, tr))
+                            {
+                                cmdUpS.Parameters.AddWithValue("@SL", soluong);
+                                cmdUpS.Parameters.AddWithValue("@MASACH", maSach);
+                                cmdUpS.ExecuteNonQuery();
+                            }
+
+                            // Kiểm tra xem phiếu nhập còn chi tiết nào không
+                            using (SqlCommand cmdCheck = new SqlCommand("SELECT COUNT(*) FROM CHITIETPHIEUNHAP WHERE MAPN=@MAPN", db.Connect, tr))
+                            {
+                                cmdCheck.Parameters.AddWithValue("@MAPN", maPN);
+                                int count = Convert.ToInt32(cmdCheck.ExecuteScalar());
+
+                                if (count == 0)
+                                {
+                                    using (SqlCommand cmdDelPN = new SqlCommand("DELETE FROM PHIEUNHAP WHERE MAPN=@MAPN", db.Connect, tr))
+                                    {
+                                        cmdDelPN.Parameters.AddWithValue("@MAPN", maPN);
+                                        cmdDelPN.ExecuteNonQuery();
+                                    }
+                                }
+                            }
+
+                            tr.Commit();
+                            MessageBox.Show("Xóa thành công");
+
+                            // LOAD LẠI DỮ LIỆU MỚI HOÀN TOÀN
+                            LoadDataGridView_PN();
+                            ResetControl();
+                        }
+                        else
+                        {
+                            MessageBox.Show("Không tìm thấy dòng để xóa");
+                        }
+                    }
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                db.Dset.Tables["CHITIETPHIEUNHAP"].RejectChanges();
-                MessageBox.Show("Xoá thất bại");
+                MessageBox.Show("Xóa thất bại: " + ex.Message);
+            }
+            finally
+            {
+                db.closeConnect();
             }
         }
 
         private void btn_luu_Click(object sender, EventArgs e)
         {
-            string maPN = txt_maphieu.Text.Trim();
-            string nhanvien = txt_nhanvien.Text.Trim();
-            DateTime ngaynhap = dtp_ngaynhap.Value;
-
-            if (cbo_masach.SelectedIndex == -1)
-            {
-                MessageBox.Show("Vui lòng chọn mã sách");
-                return;
-            }
-
-            string maSach = cbo_masach.SelectedValue.ToString();
-            string soluongStr = txt_soluong.Text.Trim();
-            string gianhapStr = txt_gianhap.Text.Trim();
-
-            if (string.IsNullOrEmpty(soluongStr) || string.IsNullOrEmpty(gianhapStr))
-            {
-                MessageBox.Show("Vui lòng nhập số lượng và giá nhập");
-                return;
-            }
-
-            int soluong = int.Parse(soluongStr);
-            int gianhap = int.Parse(gianhapStr);
-            int thanhtien = soluong * gianhap;
+            this.Cursor = Cursors.WaitCursor;
+            btn_luu.Enabled = false;
 
             try
             {
-                // Insert PHIEUNHAP nếu chưa có
-                string sqlCheckPN = $"SELECT COUNT(*) FROM PHIEUNHAP WHERE MAPN='{maPN}'";
-                int count = db.getCount(sqlCheckPN);
-                if (count == 0)
+                string maPN = txt_maphieu.Text.Trim();
+                string maSach = cbo_masach.SelectedValue?.ToString();
+
+                // VALIDATION
+                if (string.IsNullOrEmpty(maSach))
                 {
-                    string sqlInsertPN = $"INSERT INTO PHIEUNHAP(MAPN, NGAYNHAP, NHANVIEN) VALUES('{maPN}', '{ngaynhap:yyyy-MM-dd}', N'{nhanvien}')";
-                    db.updateDB(sqlInsertPN);
+                    MessageBox.Show("Chưa chọn sách");
+                    this.Cursor = Cursors.Default;
+                    btn_luu.Enabled = true;
+                    return;
                 }
 
-                DataRow dr = db.Dset.Tables["CHITIETPHIEUNHAP"].Rows.Find(new object[] { maPN, maSach });
-                if (dr != null)
+                if (!int.TryParse(txt_soluong.Text.Trim(), out int soluong) || soluong <= 0)
                 {
-                    dr["SOLUONG"] = soluong;
-                    dr["GIANHAP"] = gianhap;
-                    dr["THANHTIEN"] = thanhtien;
-                }
-                else
-                {
-                    DataRow newRow = db.Dset.Tables["CHITIETPHIEUNHAP"].NewRow();
-                    newRow["MAPN"] = maPN;
-                    newRow["MASACH"] = maSach;
-                    newRow["SOLUONG"] = soluong;
-                    newRow["GIANHAP"] = gianhap;
-                    newRow["THANHTIEN"] = thanhtien;
-                    db.Dset.Tables["CHITIETPHIEUNHAP"].Rows.Add(newRow);
+                    MessageBox.Show("Số lượng không hợp lệ");
+                    this.Cursor = Cursors.Default;
+                    btn_luu.Enabled = true;
+                    return;
                 }
 
-                SqlCommandBuilder cmdBuilder = new SqlCommandBuilder(ada_CTPN);
-                ada_CTPN.Update(db.Dset, "CHITIETPHIEUNHAP");
+                if (!int.TryParse(txt_gianhap.Text.Trim(), out int gianhap) || gianhap < 0)
+                {
+                    MessageBox.Show("Giá không hợp lệ");
+                    this.Cursor = Cursors.Default;
+                    btn_luu.Enabled = true;
+                    return;
+                }
+
+                DateTime ngay = dtp_ngaynhap.Value;
+
+                db.openConnect();
+                using (SqlTransaction tr = db.Connect.BeginTransaction())
+                {
+                    if (isAddingNew)
+                    {
+                        // THÊM MỚI HOÀN TOÀN
+                        using (SqlCommand cmdInsPN = new SqlCommand("INSERT INTO PHIEUNHAP(MAPN, NGAYNHAP, MANV) VALUES(@MAPN, @NGAY, @MANV)", db.Connect, tr))
+                        {
+                            cmdInsPN.Parameters.AddWithValue("@MAPN", maPN);
+                            cmdInsPN.Parameters.AddWithValue("@NGAY", ngay.Date);
+                            cmdInsPN.Parameters.AddWithValue("@MANV", manv);
+                            cmdInsPN.ExecuteNonQuery();
+                        }
+
+                        using (SqlCommand cmdIns = new SqlCommand("INSERT INTO CHITIETPHIEUNHAP(MAPN, MASACH, SOLUONG, GIANHAP) VALUES(@MAPN, @MASACH, @SOLUONG, @GIANHAP)", db.Connect, tr))
+                        {
+                            cmdIns.Parameters.AddWithValue("@MAPN", maPN);
+                            cmdIns.Parameters.AddWithValue("@MASACH", maSach);
+                            cmdIns.Parameters.AddWithValue("@SOLUONG", soluong);
+                            cmdIns.Parameters.AddWithValue("@GIANHAP", gianhap);
+                            cmdIns.ExecuteNonQuery();
+                        }
+
+                        using (SqlCommand cmdUpS = new SqlCommand("UPDATE SACH SET SL = SL + @SLNHAP WHERE MASACH=@MASACH", db.Connect, tr))
+                        {
+                            cmdUpS.Parameters.AddWithValue("@SLNHAP", soluong);
+                            cmdUpS.Parameters.AddWithValue("@MASACH", maSach);
+                            cmdUpS.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        // SỬA - CẬP NHẬT HOÀN TOÀN
+                        using (SqlCommand cmdUpdPN = new SqlCommand("UPDATE PHIEUNHAP SET NGAYNHAP=@NGAY WHERE MAPN=@MAPN", db.Connect, tr))
+                        {
+                            cmdUpdPN.Parameters.AddWithValue("@NGAY", ngay.Date);
+                            cmdUpdPN.Parameters.AddWithValue("@MAPN", maPN);
+                            cmdUpdPN.ExecuteNonQuery();
+                        }
+
+                        // Kiểm tra xem chi tiết đã tồn tại chưa
+                        int oldQty = 0;
+                        using (SqlCommand cmd = new SqlCommand("SELECT SOLUONG FROM CHITIETPHIEUNHAP WHERE MAPN=@MAPN AND MASACH=@MASACH", db.Connect, tr))
+                        {
+                            cmd.Parameters.AddWithValue("@MAPN", maPN);
+                            cmd.Parameters.AddWithValue("@MASACH", maSach);
+                            object o = cmd.ExecuteScalar();
+                            if (o != null && o != DBNull.Value)
+                                oldQty = Convert.ToInt32(o);
+                        }
+
+                        if (oldQty > 0)
+                        {
+                            // Cập nhật chi tiết
+                            using (SqlCommand cmdUpd = new SqlCommand("UPDATE CHITIETPHIEUNHAP SET SOLUONG=@SOLUONG, GIANHAP=@GIANHAP WHERE MAPN=@MAPN AND MASACH=@MASACH", db.Connect, tr))
+                            {
+                                cmdUpd.Parameters.AddWithValue("@SOLUONG", soluong);
+                                cmdUpd.Parameters.AddWithValue("@GIANHAP", gianhap);
+                                cmdUpd.Parameters.AddWithValue("@MAPN", maPN);
+                                cmdUpd.Parameters.AddWithValue("@MASACH", maSach);
+                                cmdUpd.ExecuteNonQuery();
+                            }
+
+                            // Cập nhật tồn kho
+                            int delta = soluong - oldQty;
+                            if (delta != 0)
+                            {
+                                using (SqlCommand cmdUpS = new SqlCommand("UPDATE SACH SET SL = SL + @delta WHERE MASACH=@MASACH", db.Connect, tr))
+                                {
+                                    cmdUpS.Parameters.AddWithValue("@delta", delta);
+                                    cmdUpS.Parameters.AddWithValue("@MASACH", maSach);
+                                    cmdUpS.ExecuteNonQuery();
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // Thêm mới chi tiết
+                            using (SqlCommand cmdIns = new SqlCommand("INSERT INTO CHITIETPHIEUNHAP(MAPN, MASACH, SOLUONG, GIANHAP) VALUES(@MAPN, @MASACH, @SOLUONG, @GIANHAP)", db.Connect, tr))
+                            {
+                                cmdIns.Parameters.AddWithValue("@MAPN", maPN);
+                                cmdIns.Parameters.AddWithValue("@MASACH", maSach);
+                                cmdIns.Parameters.AddWithValue("@SOLUONG", soluong);
+                                cmdIns.Parameters.AddWithValue("@GIANHAP", gianhap);
+                                cmdIns.ExecuteNonQuery();
+                            }
+
+                            using (SqlCommand cmdUpS = new SqlCommand("UPDATE SACH SET SL = SL + @SLNHAP WHERE MASACH=@MASACH", db.Connect, tr))
+                            {
+                                cmdUpS.Parameters.AddWithValue("@SLNHAP", soluong);
+                                cmdUpS.Parameters.AddWithValue("@MASACH", maSach);
+                                cmdUpS.ExecuteNonQuery();
+                            }
+                        }
+                    }
+
+                    tr.Commit();
+                }
 
                 MessageBox.Show("Lưu thành công");
-                dtgv_ctpn.Enabled = true;
+
+                // LOAD LẠI DỮ LIỆU MỚI HOÀN TOÀN - QUAN TRỌNG
+                LoadDataGridView_PN();
                 ResetControl();
             }
             catch (Exception ex)
             {
-                db.Dset.Tables["CHITIETPHIEUNHAP"].RejectChanges();
                 MessageBox.Show("Lưu thất bại: " + ex.Message);
+                btn_luu.Enabled = true;
+            }
+            finally
+            {
+                db.closeConnect();
+                this.Cursor = Cursors.Default;
             }
         }
-        private void label5_Click(object sender, EventArgs e)
-        {
 
-        }
-            private void dtgv_ctpn_CellClick(object sender, DataGridViewCellEventArgs e)
+        // --- SỰ KIỆN DATAGRIDVIEW ---
+        private void dtgv_ctpn_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            btn_xoa.Enabled = btn_sua.Enabled = true;
+            if (e.RowIndex < 0) return;
+
+            try
+            {
+                ClearAllDataBindings();
+
+                DataGridViewRow row = dtgv_ctpn.Rows[e.RowIndex];
+
+                // GÁN TRỰC TIẾP GIÁ TRỊ - KHÔNG DÙNG BINDING
+                txt_maphieu.Text = row.Cells["MAPN"].Value?.ToString() ?? "";
+
+                if (row.Cells["NGAYNHAP"].Value != null && row.Cells["NGAYNHAP"].Value != DBNull.Value)
+                {
+                    dtp_ngaynhap.Value = Convert.ToDateTime(row.Cells["NGAYNHAP"].Value);
+                }
+                else
+                {
+                    dtp_ngaynhap.Value = DateTime.Now;
+                }
+
+                cbo_masach.SelectedValue = row.Cells["MASACH"].Value?.ToString() ?? "";
+                txt_soluong.Text = row.Cells["SOLUONG"].Value?.ToString() ?? "";
+                txt_gianhap.Text = row.Cells["GIANHAP"].Value?.ToString() ?? "";
+
+                // Cập nhật tên sách
+                if (cbo_masach.SelectedIndex != -1)
+                {
+                    cbo_masach_SelectedIndexChanged(cbo_masach, EventArgs.Empty);
+                }
+
+                btn_xoa.Enabled = true;
+                btn_sua.Enabled = true;
+                btn_luu.Enabled = false;
+                btn_them.Enabled = true;
+
+                isAddingNew = false;
+                isEditing = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi khi chọn dòng: " + ex.Message);
+            }
         }
+
+        private void label5_Click(object sender, EventArgs e) { }
+        private void txt_maphieu_TextChanged(object sender, EventArgs e) { }
+        private void txt_nhanvien_TextChanged(object sender, EventArgs e) { }
     }
 }

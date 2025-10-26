@@ -91,6 +91,7 @@
             this.cbo_vaitro.Name = "cbo_vaitro";
             this.cbo_vaitro.Size = new System.Drawing.Size(337, 32);
             this.cbo_vaitro.TabIndex = 7;
+            this.cbo_vaitro.SelectedIndexChanged += new System.EventHandler(this.cbo_vaitro_SelectedIndexChanged);
             // 
             // dtgv_taikhoan
             // 

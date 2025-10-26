@@ -107,7 +107,7 @@
             this.btn_dangnhap.BackColor = System.Drawing.Color.SkyBlue;
             this.btn_dangnhap.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.btn_dangnhap.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btn_dangnhap.Location = new System.Drawing.Point(556, 302);
+            this.btn_dangnhap.Location = new System.Drawing.Point(561, 307);
             this.btn_dangnhap.Margin = new System.Windows.Forms.Padding(4);
             this.btn_dangnhap.Name = "btn_dangnhap";
             this.btn_dangnhap.Size = new System.Drawing.Size(181, 53);

@@ -116,7 +116,7 @@
             // 
             this.txt_makm.Font = new System.Drawing.Font("Microsoft Sans Serif", 12.25F);
             this.txt_makm.Location = new System.Drawing.Point(313, 68);
-            this.txt_makm.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txt_makm.Margin = new System.Windows.Forms.Padding(4);
             this.txt_makm.Name = "txt_makm";
             this.txt_makm.Size = new System.Drawing.Size(259, 31);
             this.txt_makm.TabIndex = 6;
@@ -125,7 +125,7 @@
             // 
             this.txt_tenkm.Font = new System.Drawing.Font("Microsoft Sans Serif", 12.25F);
             this.txt_tenkm.Location = new System.Drawing.Point(313, 119);
-            this.txt_tenkm.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txt_tenkm.Margin = new System.Windows.Forms.Padding(4);
             this.txt_tenkm.Name = "txt_tenkm";
             this.txt_tenkm.Size = new System.Drawing.Size(259, 31);
             this.txt_tenkm.TabIndex = 7;
@@ -134,7 +134,7 @@
             // 
             this.txt_mucgiamgia.Font = new System.Drawing.Font("Microsoft Sans Serif", 12.25F);
             this.txt_mucgiamgia.Location = new System.Drawing.Point(313, 169);
-            this.txt_mucgiamgia.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txt_mucgiamgia.Margin = new System.Windows.Forms.Padding(4);
             this.txt_mucgiamgia.Name = "txt_mucgiamgia";
             this.txt_mucgiamgia.Size = new System.Drawing.Size(259, 31);
             this.txt_mucgiamgia.TabIndex = 8;
@@ -146,8 +146,8 @@
             this.dateTimePicker_ngaykt.CustomFormat = "dd/MM/yyyy HH:mm:ss";
             this.dateTimePicker_ngaykt.Font = new System.Drawing.Font("Microsoft Sans Serif", 12.25F);
             this.dateTimePicker_ngaykt.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
-            this.dateTimePicker_ngaykt.Location = new System.Drawing.Point(924, 121);
-            this.dateTimePicker_ngaykt.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dateTimePicker_ngaykt.Location = new System.Drawing.Point(924, 117);
+            this.dateTimePicker_ngaykt.Margin = new System.Windows.Forms.Padding(4);
             this.dateTimePicker_ngaykt.Name = "dateTimePicker_ngaykt";
             this.dateTimePicker_ngaykt.Size = new System.Drawing.Size(251, 31);
             this.dateTimePicker_ngaykt.TabIndex = 9;
@@ -158,8 +158,8 @@
             this.dateTimePicker_ngaybd.CustomFormat = "dd/MM/yyyy HH:mm:ss";
             this.dateTimePicker_ngaybd.Font = new System.Drawing.Font("Microsoft Sans Serif", 12.25F);
             this.dateTimePicker_ngaybd.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
-            this.dateTimePicker_ngaybd.Location = new System.Drawing.Point(924, 69);
-            this.dateTimePicker_ngaybd.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dateTimePicker_ngaybd.Location = new System.Drawing.Point(924, 64);
+            this.dateTimePicker_ngaybd.Margin = new System.Windows.Forms.Padding(4);
             this.dateTimePicker_ngaybd.Name = "dateTimePicker_ngaybd";
             this.dateTimePicker_ngaybd.Size = new System.Drawing.Size(251, 31);
             this.dateTimePicker_ngaybd.TabIndex = 10;
@@ -176,7 +176,7 @@
             this.NGAYKT,
             this.TINHTRANG});
             this.dtgv_km.Location = new System.Drawing.Point(128, 331);
-            this.dtgv_km.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dtgv_km.Margin = new System.Windows.Forms.Padding(4);
             this.dtgv_km.Name = "dtgv_km";
             this.dtgv_km.RowHeadersWidth = 51;
             this.dtgv_km.Size = new System.Drawing.Size(1127, 345);
@@ -239,7 +239,7 @@
             this.btn_luu.Image = global::QL_NhaSach.Properties.Resources.icons8_save_48;
             this.btn_luu.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btn_luu.Location = new System.Drawing.Point(972, 267);
-            this.btn_luu.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btn_luu.Margin = new System.Windows.Forms.Padding(4);
             this.btn_luu.Name = "btn_luu";
             this.btn_luu.Size = new System.Drawing.Size(183, 57);
             this.btn_luu.TabIndex = 11;
@@ -255,7 +255,7 @@
             this.btn_sua.Image = global::QL_NhaSach.Properties.Resources.icons8_update_48;
             this.btn_sua.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btn_sua.Location = new System.Drawing.Point(712, 267);
-            this.btn_sua.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btn_sua.Margin = new System.Windows.Forms.Padding(4);
             this.btn_sua.Name = "btn_sua";
             this.btn_sua.Size = new System.Drawing.Size(183, 57);
             this.btn_sua.TabIndex = 11;
@@ -271,7 +271,7 @@
             this.btn_xoa.Image = global::QL_NhaSach.Properties.Resources.icons8_delete_48;
             this.btn_xoa.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btn_xoa.Location = new System.Drawing.Point(464, 267);
-            this.btn_xoa.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btn_xoa.Margin = new System.Windows.Forms.Padding(4);
             this.btn_xoa.Name = "btn_xoa";
             this.btn_xoa.Size = new System.Drawing.Size(183, 57);
             this.btn_xoa.TabIndex = 11;
@@ -287,7 +287,7 @@
             this.btn_them.Image = global::QL_NhaSach.Properties.Resources.icons8_add_48;
             this.btn_them.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btn_them.Location = new System.Drawing.Point(229, 267);
-            this.btn_them.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btn_them.Margin = new System.Windows.Forms.Padding(4);
             this.btn_them.Name = "btn_them";
             this.btn_them.Size = new System.Drawing.Size(183, 57);
             this.btn_them.TabIndex = 11;
@@ -316,7 +316,7 @@
             this.Controls.Add(this.lbl_mucgiamgia);
             this.Controls.Add(this.lbl_tenkm);
             this.Controls.Add(this.lbl_makm);
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "frmKhuyenMai";
             this.Text = "frmKhuyenMai";
             this.Load += new System.EventHandler(this.frmKhuyenMai_Load);

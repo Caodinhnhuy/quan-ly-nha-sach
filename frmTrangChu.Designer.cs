@@ -376,7 +376,7 @@
             this.pn_title.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.ResumeLayout(false);
-
+            this.Shown += new System.EventHandler(this.frmTrangChu_Shown);
         }
 
         #endregion

@@ -6,12 +6,18 @@ using System.Data;
 using Excel = Microsoft.Office.Interop.Excel;
 using System.Runtime.InteropServices;
 using System.Linq;
+using OfficeOpenXml.Style;
+using OfficeOpenXml;
+using System.IO;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using System.Drawing;
 
 namespace QL_NhaSach
 {
     public partial class frmThongKe : Form
     {
-        private string connectionString = "Data Source=LAPTOP-QCUBM72S;database=QL_NhaSach;Integrated Security=True";
+        private string connectionString = "Data Source=LAPTOP-B5IMLAC3;database=QL_NhaSachDo;Integrated Security=True";
         public frmThongKe()
         {
             InitializeComponent();
@@ -19,6 +25,7 @@ namespace QL_NhaSach
             InitializeComboBoxes();
             LoadTop10SachBanChayAllTime();
             this.btn_doanhthu.Click += new EventHandler(btnDoanhThu_Click);
+
         }
 
         //---------------------- Khởi tạo ComboBox ----------------------
@@ -96,15 +103,19 @@ namespace QL_NhaSach
                     d.MAHD AS MaHoaDon,
                     d.NGAYBAN AS NgayBan,
                     d.TENKH AS TenKhachHang,
-                    SUM(ct.SOLUONG) AS TongSoLuong,
-                    SUM(ct.THANHTIEN) AS TongTien
+                    d.MAKM AS MaKhuyenMai,
+                    SUM(ct.THANHTIEN) AS TongTien,
+                    ISNULL(kh.PhanTramGiam, 0) AS PhanTramGiam,
+                    ROUND(SUM(ct.THANHTIEN) * ISNULL(kh.PhanTramGiam, 0) / 100, 0) AS TienGiam,
+                    ROUND(SUM(ct.THANHTIEN) * (1 - ISNULL(kh.PhanTramGiam, 0) / 100), 0) AS ThanhTien
                 FROM 
                     HOADON d
                     JOIN CHITIETHD ct ON d.MAHD = ct.MAHD
+                    LEFT JOIN KHUYENMAI kh ON d.MAKM = kh.MaKM
                 WHERE 
                     MONTH(d.NGAYBAN) = @Thang AND YEAR(d.NGAYBAN) = @Nam
                 GROUP BY 
-                    d.MAHD, d.NGAYBAN, d.TENKH
+                    d.MAHD, d.NGAYBAN, d.TENKH, d.MAKM, kh.PhanTramGiam
                 ORDER BY 
                     d.NGAYBAN
             ";
@@ -113,7 +124,7 @@ namespace QL_NhaSach
                     cmd.Parameters.AddWithValue("@Thang", month ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@Nam", year ?? (object)DBNull.Value);
 
-                    flp_baocaotheongay.Controls.Clear(); // Clear existing controls
+                    flp_baocaotheongay.Controls.Clear();
 
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
@@ -124,10 +135,12 @@ namespace QL_NhaSach
                             string maHD = reader["MaHoaDon"].ToString();
                             DateTime ngayBan = Convert.ToDateTime(reader["NgayBan"]);
                             string tenKhachHang = reader["TenKhachHang"].ToString();
-                            int tongSoLuong = Convert.ToInt32(reader["TongSoLuong"]);
+                            string maKM = reader["MaKhuyenMai"].ToString();
                             decimal tongTien = Convert.ToDecimal(reader["TongTien"]);
+                            decimal tienGiam = Convert.ToDecimal(reader["TienGiam"]);
+                            decimal thanhTien = Convert.ToDecimal(reader["ThanhTien"]);
 
-                            Panel panel = CreatePanelForInvoice(maHD, ngayBan, tenKhachHang, tongSoLuong, tongTien);
+                            Panel panel = CreatePanelForInvoice(maHD, ngayBan, tenKhachHang, tongTien, maKM, tienGiam, thanhTien);
                             flp_baocaotheongay.Controls.Add(panel);
                         }
 
@@ -144,18 +157,16 @@ namespace QL_NhaSach
                 Console.WriteLine($"Chi tiết lỗi: {ex}");
             }
         }
-
-        private Panel CreatePanelForInvoice(string maHD, DateTime ngayBan, string tenKhachHang, int tongSoLuong, decimal tongTien)
+        private Panel CreatePanelForInvoice(string maHD, DateTime ngayBan, string tenKhachHang, decimal tongTien, string maKM, decimal tienGiam, decimal thanhTien)
         {
             Panel panel = new Panel
             {
-                Size = new Size(400, 250),
+                Size = new Size(400, 280),
                 BorderStyle = BorderStyle.FixedSingle,
                 Margin = new Padding(10),
                 BackColor = Color.WhiteSmoke
             };
 
-            // Mã đơn hàng
             Label lblMaDonHang = new Label
             {
                 Text = "Mã ĐH: " + maHD,
@@ -165,48 +176,61 @@ namespace QL_NhaSach
                 AutoSize = true
             };
 
-            // Ngày lập
             Label lblNgayLap = new Label
             {
                 Text = "Ngày: " + ngayBan.ToString("dd/MM/yyyy"),
-                Font = new Font("Segoe UI", 10, FontStyle.Regular),
+                Font = new Font("Segoe UI", 10),
                 ForeColor = Color.Black,
-                Location = new Point(10, 50),
+                Location = new Point(10, 40),
                 AutoSize = true
             };
 
-            // Tên khách hàng
             Label lblTenKhachHang = new Label
             {
                 Text = "Khách hàng: " + (string.IsNullOrEmpty(tenKhachHang) ? "Khách vãng lai" : tenKhachHang),
-                Font = new Font("Segoe UI", 10, FontStyle.Regular),
+                Font = new Font("Segoe UI", 10),
                 ForeColor = Color.Black,
-                Location = new Point(10, 80),
+                Location = new Point(10, 70),
                 AutoSize = true,
                 MaximumSize = new Size(380, 0)
             };
 
-            // Tổng số lượng
-            Label lblTongSoLuong = new Label
-            {
-                Text = "Tổng SL: " + tongSoLuong.ToString(),
-                Font = new Font("Segoe UI", 10, FontStyle.Regular),
-                ForeColor = Color.Black,
-                Location = new Point(10, 110),
-                AutoSize = true
-            };
-
-            // Tổng tiền
             Label lblTongTien = new Label
             {
                 Text = "Tổng tiền: " + tongTien.ToString("N0") + " VNĐ",
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
-                ForeColor = Color.FromArgb(220, 20, 60),
+                Font = new Font("Segoe UI", 10),
+                ForeColor = Color.Black,
+                Location = new Point(10, 100),
+                AutoSize = true
+            };
+
+            Label lblMaKM = new Label
+            {
+                Text = "Mã KM: " + (string.IsNullOrEmpty(maKM) ? "Không áp dụng" : maKM),
+                Font = new Font("Segoe UI", 10),
+                ForeColor = Color.Black,
+                Location = new Point(10, 130),
+                AutoSize = true
+            };
+
+            Label lblTienGiam = new Label
+            {
+                Text = "Tiền giảm: " + tienGiam.ToString("N0") + " VNĐ",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = Color.Black,
                 Location = new Point(10, 160),
                 AutoSize = true
             };
 
-            // Chi tiết button
+            Label lblThanhTien = new Label
+            {
+                Text = "Thành tiền: " + thanhTien.ToString("N0") + " VNĐ",
+                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                ForeColor = Color.Red,
+                Location = new Point(10, 190),
+                AutoSize = true
+            };
+
             Button btnChiTiet = new Button
             {
                 Text = "Chi tiết",
@@ -223,17 +247,17 @@ namespace QL_NhaSach
                 ShowInvoiceDetails(maHD);
             };
 
-            // Gắn các thành phần vào panel
             panel.Controls.Add(lblMaDonHang);
             panel.Controls.Add(lblNgayLap);
             panel.Controls.Add(lblTenKhachHang);
-            panel.Controls.Add(lblTongSoLuong);
             panel.Controls.Add(lblTongTien);
+            panel.Controls.Add(lblMaKM);
+            panel.Controls.Add(lblTienGiam);
+            panel.Controls.Add(lblThanhTien);
             panel.Controls.Add(btnChiTiet);
 
             return panel;
         }
-
         private void ShowInvoiceDetails(string maHD)
         {
             try
@@ -242,13 +266,15 @@ namespace QL_NhaSach
                 {
                     conn.Open();
                     string query = @"
-                SELECT 
-                    s.TENSACH AS 'Tên Sách',
-                    ct.SOLUONG AS 'Số Lượng',
-                    ct.THANHTIEN AS 'Thành Tiền'
+                    SELECT 
+                    s.TENSACH AS [Tên Sách],
+                    ct.SOLUONG AS [Số Lượng],
+                    ROUND(ct.THANHTIEN * (1 - ISNULL(kh.PhanTramGiam, 0) / 100), 0) AS [Thành Tiền]
                 FROM 
                     CHITIETHD ct
                     JOIN SACH s ON ct.MASACH = s.MASACH
+                    JOIN HOADON d ON ct.MAHD = d.MAHD
+                    LEFT JOIN KHUYENMAI kh ON d.MAKM = kh.MaKM
                 WHERE 
                     ct.MAHD = @MaHoaDon";
 
@@ -265,7 +291,6 @@ namespace QL_NhaSach
                         return;
                     }
 
-                    // Create and show a details form
                     Form detailsForm = new Form
                     {
                         Text = "Chi tiết đơn hàng " + maHD,
@@ -276,20 +301,23 @@ namespace QL_NhaSach
                     DataGridView dgv = new DataGridView
                     {
                         Dock = DockStyle.Fill,
-                        DataSource = dt
+                        DataSource = dt,
+                        ReadOnly = true,
+                        AllowUserToAddRows = false,
+                        AllowUserToDeleteRows = false,
+                        SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                        AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                        BackgroundColor = Color.White
                     };
 
-                    // Customize DataGridView appearance
                     dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10, FontStyle.Bold);
                     dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(0, 120, 215);
                     dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-                    dgv.ColumnHeadersHeight = 60;
-
-                    dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
                     dgv.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                    dgv.ColumnHeadersHeight = 60;
                     dgv.RowTemplate.Height = 40;
+                    dgv.EnableHeadersVisualStyles = false;
 
-                    // Format Thành Tiền column
                     if (dgv.Columns.Contains("Thành Tiền"))
                     {
                         dgv.Columns["Thành Tiền"].DefaultCellStyle.Format = "N0";
@@ -311,13 +339,25 @@ namespace QL_NhaSach
         private void LoadHoaDonData(DateTime startDate, DateTime endDate)
         {
             string query = @"
-    SELECT CT.MAHD as [Mã hóa đơn], S.TENSACH as [Tên sách], HD.NGAYBAN as [Ngày bán], 
-           CT.SOLUONG as [Số lượng], CT.THANHTIEN as [Tổng tiền]
-    FROM CHITIETHD CT
-    JOIN SACH S ON CT.MASACH = S.MASACH
-    JOIN HOADON HD ON CT.MAHD = HD.MAHD
-    WHERE HD.NGAYBAN >= @startDate AND HD.NGAYBAN <= @endDate";
-            
+        SELECT 
+            d.MAHD AS [Mã hóa đơn],
+            d.NGAYBAN AS [Ngày bán],
+            d.TENKH AS [Khách hàng],
+            d.MAKM AS [Mã KM],
+            SUM(ct.THANHTIEN) AS [Tổng tiền],
+            ISNULL(kh.PhanTramGiam, 0) AS [Phần trăm giảm],
+            ROUND(SUM(ct.THANHTIEN) * ISNULL(kh.PhanTramGiam, 0) / 100, 0) AS [Tiền giảm],
+            ROUND(SUM(ct.THANHTIEN) * (1 - ISNULL(kh.PhanTramGiam, 0) / 100), 0) AS [Thành tiền]
+        FROM 
+            HOADON d
+            JOIN CHITIETHD ct ON d.MAHD = ct.MAHD
+            LEFT JOIN KHUYENMAI kh ON d.MAKM = kh.MaKM
+        WHERE 
+            d.NGAYBAN BETWEEN @startDate AND @endDate
+        GROUP BY 
+            d.MAHD, d.NGAYBAN, d.TENKH, d.MAKM, kh.PhanTramGiam
+        ORDER BY 
+            d.NGAYBAN";
 
             using (SqlConnection conn = new SqlConnection(connectionString))
             {
@@ -335,45 +375,41 @@ namespace QL_NhaSach
                 dtgv_hoadon.DataSource = dataTable;
                 dtgv_hoadon.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
-                // Bắt đầu tùy chỉnh giao diện DataGridView
-                dtgv_hoadon.BorderStyle = BorderStyle.None; // Loại bỏ viền
-                dtgv_hoadon.BackgroundColor = Color.FromArgb(245, 245, 245); // Màu nền nhạt
-                dtgv_hoadon.DefaultCellStyle.BackColor = Color.White; // Màu nền cho các ô
-                dtgv_hoadon.DefaultCellStyle.ForeColor = Color.FromArgb(64, 64, 64); // Màu chữ xám đậm
+                // Tùy chỉnh giao diện như bạn đã làm
+                dtgv_hoadon.BorderStyle = BorderStyle.None;
+                dtgv_hoadon.BackgroundColor = Color.FromArgb(245, 245, 245);
+                dtgv_hoadon.DefaultCellStyle.BackColor = Color.White;
+                dtgv_hoadon.DefaultCellStyle.ForeColor = Color.FromArgb(64, 64, 64);
+                dtgv_hoadon.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 224, 224);
+                dtgv_hoadon.DefaultCellStyle.SelectionForeColor = Color.Black;
 
-                // Hiệu ứng hover
-                dtgv_hoadon.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 224, 224); // Màu nền khi hover
-                dtgv_hoadon.DefaultCellStyle.SelectionForeColor = Color.Black; // Màu chữ khi hover
-
-                // Tùy chỉnh Header
                 dtgv_hoadon.EnableHeadersVisualStyles = false;
-                dtgv_hoadon.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(30, 144, 255); // Xanh dương nhạt cho header
-                dtgv_hoadon.ColumnHeadersDefaultCellStyle.ForeColor = Color.White; // Chữ trắng trên header
-                dtgv_hoadon.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10, FontStyle.Bold); // Font hiện đại cho header
-                dtgv_hoadon.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter; // Căn giữa chữ trong header
-                dtgv_hoadon.ColumnHeadersDefaultCellStyle.Padding = new Padding(0, 5, 0, 5); // Padding cho header
+                dtgv_hoadon.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(30, 144, 255);
+                dtgv_hoadon.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+                dtgv_hoadon.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+                dtgv_hoadon.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                dtgv_hoadon.ColumnHeadersDefaultCellStyle.Padding = new Padding(0, 5, 0, 5);
+                dtgv_hoadon.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(65, 105, 225);
+                dtgv_hoadon.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Raised;
+                dtgv_hoadon.ColumnHeadersHeight = 60;
 
-                // Hiệu ứng bóng mờ cho header
-                dtgv_hoadon.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(65, 105, 225); // Xanh dương đậm khi chọn
-                dtgv_hoadon.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Raised; // Bóng mờ nhẹ cho header
-                // Thiết lập độ cao cho header column
-                dtgv_hoadon.ColumnHeadersHeight = 60; // Đặt chiều cao tiêu đề cột, tùy ý chỉnh giá trị 50
-
-                // Màu nền xen kẽ cho các hàng
-                dtgv_hoadon.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(240, 240, 240); // Màu nền nhạt cho hàng xen kẽ
-                dtgv_hoadon.RowsDefaultCellStyle.BackColor = Color.White; // Màu nền trắng cho hàng chính
+                dtgv_hoadon.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(240, 240, 240);
+                dtgv_hoadon.RowsDefaultCellStyle.BackColor = Color.White;
                 foreach (DataGridViewRow row in dtgv_hoadon.Rows)
                 {
                     row.Height = 60;
                 }
 
-                // Cho phép cuộn chuột nếu nội dung dài
-                dtgv_hoadon.ScrollBars = ScrollBars.Both; // Hiển thị thanh cuộn cả ngang và dọc
-                // Căn chỉnh các cột liên quan đến số liệu
-                foreach (string column in new[] { "Số lượng", "Tổng tiền" })
+                dtgv_hoadon.ScrollBars = ScrollBars.Both;
+
+                foreach (string column in new[] { "Tổng tiền", "Phần trăm giảm", "Tiền giảm", "Thành tiền" })
                 {
-                    dtgv_hoadon.Columns[column].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight; // Căn phải cho số liệu
-                    dtgv_hoadon.Columns[column].DefaultCellStyle.Padding = new Padding(0, 5, 5, 5); // Padding phải cho các cột số
+                    if (dtgv_hoadon.Columns.Contains(column))
+                    {
+                        dtgv_hoadon.Columns[column].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                        dtgv_hoadon.Columns[column].DefaultCellStyle.Padding = new Padding(0, 5, 5, 5);
+                        dtgv_hoadon.Columns[column].DefaultCellStyle.Format = "N0";
+                    }
                 }
             }
         }
@@ -396,28 +432,52 @@ namespace QL_NhaSach
 
         private void LoadDataForYear(int year)
         {
+            // Cập nhật truy vấn SQL để CHỈ hiển thị những tháng có dữ liệu bán HOẶC nhập
             string query = @"
-    WITH BanSach AS (
+    -- Bảng tạm 1: Tính tổng tiền nhập sách (Chi phí) theo từng tháng
+    WITH NhapSach AS (
+        SELECT
+            MONTH(PN.NGAYNHAP) as Thang,
+            SUM(CTPN.THANHTIEN) as TienNhapSach
+        FROM CHITIETPHIEUNHAP CTPN
+        JOIN PHIEUNHAP PN ON CTPN.MAPN = PN.MAPN
+        WHERE YEAR(PN.NGAYNHAP) = @Year
+        GROUP BY MONTH(PN.NGAYNHAP)
+    ),
+    -- Bảng tạm 2: Tính tổng tiền bán sách (Doanh thu) và số sách bán theo từng tháng
+    BanSach AS (
+        SELECT 
+            MONTH(HD.NGAYBAN) as Thang,
+            SUM(CT.SOLUONG) as SoSachBan,
+            SUM(CT.THANHTIEN) as TienBanSach
+        FROM CHITIETHD CT
+        JOIN HOADON HD ON CT.MAHD = HD.MAHD
+        WHERE YEAR(HD.NGAYBAN) = @Year
+        GROUP BY MONTH(HD.NGAYBAN)
+    )
+    -- Bảng tạm 3: Tính tổng Lương Nhân Viên theo từng tháng (Giữ nguyên giả định 0)
+    -- LƯU Ý: Phần này chỉ được sử dụng trong SELECT, không ảnh hưởng đến việc lọc tháng.
+    -- Nếu có bảng lương, logic sẽ phức tạp hơn. Ta giữ nguyên cho đơn giản.
+    , LuongNV AS (
+        SELECT Thang, 0 AS LuongNhanVien 
+        FROM BanSach
+        UNION
+        SELECT Thang, 0 AS LuongNhanVien
+        FROM NhapSach
+    )
+
+    -- Kết hợp dữ liệu từ 2 bảng tạm BanSach và NhapSach
     SELECT 
-        MONTH(HD.NGAYBAN) as Thang,
-        SUM(CT.SOLUONG) as SoSachBan,
-        SUM(CT.THANHTIEN) as TienBanSach,
-        0 as TienNhapSach,  -- You'll need to calculate this based on your inventory purchases
-        0 as LuongNhanVien  -- You'll need to calculate this from employee salary data
-    FROM CHITIETHD CT
-    JOIN HOADON HD ON CT.MAHD = HD.MAHD
-    WHERE YEAR(HD.NGAYBAN) = @Year
-    GROUP BY MONTH(HD.NGAYBAN)
-)
-SELECT 
-    BS.Thang as [Tháng],
-    ISNULL(BS.SoSachBan, 0) as [Số sách bán],
-    ISNULL(BS.TienBanSach, 0) as [Tiền bán sách],
-    ISNULL(BS.TienNhapSach, 0) as [Tiền nhập sách],
-    ISNULL(BS.LuongNhanVien, 0) as [Lương nhân viên],
-    ISNULL(BS.TienBanSach, 0) - ISNULL(BS.TienNhapSach, 0) - ISNULL(BS.LuongNhanVien, 0) as [Lợi nhuận]
-FROM BanSach BS
-ORDER BY [Tháng]";
+        ISNULL(BS.Thang, NS.Thang) as [Tháng],
+        ISNULL(BS.SoSachBan, 0) as [Số sách bán],
+        ISNULL(BS.TienBanSach, 0) as [Tiền bán sách],
+        ISNULL(NS.TienNhapSach, 0) as [Tiền nhập sách],
+        -- Giả định LuongNhanVien là 0 cho các tháng này
+        0 as [Lương nhân viên], 
+        ISNULL(BS.TienBanSach, 0) - ISNULL(NS.TienNhapSach, 0) - 0 as [Lợi nhuận]
+    FROM BanSach BS
+    FULL OUTER JOIN NhapSach NS ON BS.Thang = NS.Thang
+    ORDER BY [Tháng]";
 
 
             try
@@ -431,78 +491,59 @@ ORDER BY [Tháng]";
                     DataTable dataTable = new DataTable();
                     adapter.Fill(dataTable);
 
+                    // Kiểm tra dữ liệu (Giữ nguyên)
                     if (dataTable.Rows.Count == 0)
                     {
-                        MessageBox.Show("Không có dữ liệu cho năm này.");
+                        MessageBox.Show("Không có dữ liệu thu/chi cho năm này.");
+                        dgv_baocaothuchi.DataSource = null; // Xóa dữ liệu cũ nếu không có dữ liệu mới
                         return;
                     }
 
                     dgv_baocaothuchi.DataSource = dataTable;
                     dgv_baocaothuchi.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-                    // Thêm đoạn code format columns ngay tại đây
+
+                    // Định dạng cột (Giữ nguyên)
                     string[] columnsToFormat = { "Tiền bán sách", "Tiền nhập sách", "Lương nhân viên", "Lợi nhuận" };
                     foreach (string column in columnsToFormat)
                     {
-                        dgv_baocaothuchi.Columns[column].DefaultCellStyle.Format = "N0";
-                        dgv_baocaothuchi.Columns[column].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                        dgv_baocaothuchi.Columns[column].DefaultCellStyle.Padding = new Padding(0, 5, 5, 5);
+                        if (dgv_baocaothuchi.Columns.Contains(column))
+                        {
+                            dgv_baocaothuchi.Columns[column].DefaultCellStyle.Format = "N0";
+                            dgv_baocaothuchi.Columns[column].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                            dgv_baocaothuchi.Columns[column].DefaultCellStyle.Padding = new Padding(0, 5, 5, 5);
+                        }
                     }
 
-                    // Định dạng cột tiền tệ
-                    // Only format columns that exist in the query result
-                    dgv_baocaothuchi.Columns["Tiền bán sách"].DefaultCellStyle.Format = "N0";
-                    dgv_baocaothuchi.Columns["Lợi nhuận"].DefaultCellStyle.Format = "N0";
-
-                    // Giao diện phẳng và hiện đại
-                    dgv_baocaothuchi.BorderStyle = BorderStyle.None; // Loại bỏ viền
-                    dgv_baocaothuchi.BackgroundColor = Color.FromArgb(245, 245, 245); // Màu nền nhạt hiện đại
-                    dgv_baocaothuchi.DefaultCellStyle.BackColor = Color.White;
-                    dgv_baocaothuchi.DefaultCellStyle.ForeColor = Color.FromArgb(64, 64, 64); // Màu chữ tối vừa phải
-
-                    // Hiệu ứng hover
-                    dgv_baocaothuchi.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 224, 224); // Màu nền nhạt khi hover
-                    dgv_baocaothuchi.DefaultCellStyle.SelectionForeColor = Color.Black; // Màu chữ đen khi hover
-
-                    // Tuỳ chỉnh Header
+                    // Tùy chỉnh giao diện DataGridView (Giữ nguyên)
+                    dgv_baocaothuchi.BorderStyle = BorderStyle.None;
+                    dgv_baocaothuchi.BackgroundColor = System.Drawing.Color.FromArgb(245, 245, 245);
+                    dgv_baocaothuchi.DefaultCellStyle.BackColor = System.Drawing.Color.White;
+                    dgv_baocaothuchi.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(64, 64, 64);
+                    dgv_baocaothuchi.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(224, 224, 224);
+                    dgv_baocaothuchi.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.Black;
                     dgv_baocaothuchi.EnableHeadersVisualStyles = false;
-                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(30, 144, 255); // Màu xanh dương nhạt
-                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(30, 144, 255);
+                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
+                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 10, System.Drawing.FontStyle.Bold);
                     dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                     dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.Padding = new Padding(0, 5, 0, 5);
-
-                    // Hiệu ứng bóng mờ nhẹ cho tiêu đề
-                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(65, 105, 225);
+                    dgv_baocaothuchi.ColumnHeadersDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(65, 105, 225);
                     dgv_baocaothuchi.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Raised;
-
-                    // Thay đổi màu hàng xen kẽ
-                    dgv_baocaothuchi.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(240, 240, 240); // Màu nhạt xen kẽ
-                    dgv_baocaothuchi.RowsDefaultCellStyle.BackColor = Color.White; // Màu trắng cho các hàng chính
-
-                    // Căn giữa và đặt padding cho các cột
-                    foreach (string column in new[] { "Tiền nhập sách", "Tiền bán sách", "Lương nhân viên", "Lợi nhuận" })
-                    {
-                        dgv_baocaothuchi.Columns[column].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                        dgv_baocaothuchi.Columns[column].DefaultCellStyle.Padding = new Padding(0, 5, 5, 5);
-                    }
+                    dgv_baocaothuchi.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(240, 240, 240);
+                    dgv_baocaothuchi.RowsDefaultCellStyle.BackColor = System.Drawing.Color.White;
+                    dgv_baocaothuchi.ScrollBars = ScrollBars.Both;
 
                     foreach (DataGridViewRow row in dgv_baocaothuchi.Rows)
                     {
-                        row.Height = 60;
+                        row.Height = 35;
                     }
-
-                    // Cho phép cuộn chuột nếu nội dung dài
-                    dgv_baocaothuchi.ScrollBars = ScrollBars.Both; // Hiển thị thanh cuộn cả ngang và dọc
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Lỗi: " + ex.Message);
             }
-        }
-
-
-        //---------------------- Sách bán chạy ----------------------
+        }        //---------------------- Sách bán chạy ----------------------
         private void ComboBoxSachBanChay_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (cbb_sachbanchaythang.SelectedItem != null && cbb_sachbanchaynam.SelectedItem != null)
@@ -655,8 +696,7 @@ ORDER BY
                 dtgv_sachbanchay2.ScrollBars = ScrollBars.Both; // Hiển thị thanh cuộn cả ngang và dọc
             }
         }
-
-        //---------------------- Xuất file Excel từ GridView ----------------------
+        //---------------------- Xuất file Excel từ GridView (Sử dụng EPPlus v4.5.3.3) ----------------------
         private void ExportToExcel(DataGridView dgv, string sheetName)
         {
             try
@@ -664,46 +704,87 @@ ORDER BY
                 SaveFileDialog saveDialog = new SaveFileDialog();
                 saveDialog.Filter = "Excel files (*.xlsx)|*.xlsx|All files (*.*)|*.*";
                 saveDialog.FilterIndex = 1;
-                saveDialog.FileName = sheetName + "_" + DateTime.Now.ToString("yyyyMMdd");
+                saveDialog.FileName = sheetName + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
 
                 if (saveDialog.ShowDialog() == DialogResult.OK)
                 {
-                    Excel.Application excel = new Excel.Application();
-                    excel.Visible = false;
-                    Excel.Workbook wb = excel.Workbooks.Add(Excel.XlSheetType.xlWorksheet);
-                    Excel.Worksheet ws = (Excel.Worksheet)wb.ActiveSheet;
-                    ws.Name = sheetName;
+                    // KHÔNG CẦN DÒNG NÀO VỀ LICENSE HOẶC LICENSECONTEXT CHO V4.5.3.3
 
-                    // Export header
-                    for (int i = 0; i < dgv.Columns.Count; i++)
+                    using (ExcelPackage excelPackage = new ExcelPackage())
                     {
-                        ws.Cells[1, i + 1] = dgv.Columns[i].HeaderText;
-                        ((Excel.Range)ws.Cells[1, i + 1]).Interior.Color = ColorTranslator.ToOle(Color.LightGray);
-                        ((Excel.Range)ws.Cells[1, i + 1]).Font.Bold = true;
-                    }
+                        ExcelWorksheet worksheet = excelPackage.Workbook.Worksheets.Add(sheetName);
 
-                    // Export content
-                    for (int i = 0; i < dgv.Rows.Count; i++)
-                    {
-                        for (int j = 0; j < dgv.Columns.Count; j++)
+                        // Export header
+                        for (int i = 0; i < dgv.Columns.Count; i++)
                         {
-                            if (dgv.Rows[i].Cells[j].Value != null)
+                            worksheet.Cells[1, i + 1].Value = dgv.Columns[i].HeaderText;
+                            worksheet.Cells[1, i + 1].Style.Font.Bold = true;
+                            // Đảm bảo bạn có using OfficeOpenXml.Style; và using System.Drawing;
+                            worksheet.Cells[1, i + 1].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                            worksheet.Cells[1, i + 1].Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.LightGray);
+                            worksheet.Cells[1, i + 1].Style.Border.BorderAround(OfficeOpenXml.Style.ExcelBorderStyle.Thin);
+                        }
+
+                        // Export content
+                        for (int i = 0; i < dgv.Rows.Count; i++)
+                        {
+                            for (int j = 0; j < dgv.Columns.Count; j++)
                             {
-                                ws.Cells[i + 2, j + 1] = dgv.Rows[i].Cells[j].Value.ToString();
+                                if (dgv.Rows[i].Cells[j].Value != null)
+                                {
+                                    string headerText = dgv.Columns[j].HeaderText;
+
+                                    // Kiểm tra và định dạng cột số (tiền, số lượng, lợi nhuận)
+                                    if (headerText.Contains("tiền") || headerText.Contains("Tiền") ||
+                                        headerText.Contains("lương") || headerText.Contains("Lương") ||
+                                        headerText.Contains("Lợi nhuận") || headerText.Contains("Số lượng") ||
+                                        dgv.Columns[j].ValueType == typeof(decimal) ||
+                                        dgv.Columns[j].ValueType == typeof(int) ||
+                                        dgv.Columns[j].ValueType == typeof(double))
+                                    {
+                                        // Chuyển đổi giá trị sang số để định dạng đúng
+                                        string cellValue = dgv.Rows[i].Cells[j].Value.ToString()
+                                                                .Replace(".", "") // Xóa dấu chấm phân cách hàng ngàn
+                                                                .Replace(",", ""); // Xóa dấu phẩy phân cách hàng ngàn
+
+                                        if (decimal.TryParse(cellValue, out decimal numericValue))
+                                        {
+                                            worksheet.Cells[i + 2, j + 1].Value = numericValue;
+                                            worksheet.Cells[i + 2, j + 1].Style.Numberformat.Format = "#,##0"; // Định dạng số
+                                        }
+                                        else
+                                        {
+                                            // Giữ nguyên giá trị text nếu không phải là số
+                                            worksheet.Cells[i + 2, j + 1].Value = dgv.Rows[i].Cells[j].Value.ToString();
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // Gán giá trị không phải số
+                                        worksheet.Cells[i + 2, j + 1].Value = dgv.Rows[i].Cells[j].Value;
+                                    }
+                                }
                             }
                         }
+
+                        // Tự động điều chỉnh độ rộng cột
+                        worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
+
+                        // Thêm border cho toàn bộ dữ liệu
+                        using (OfficeOpenXml.ExcelRange range = worksheet.Cells[1, 1, dgv.Rows.Count + 1, dgv.Columns.Count])
+                        {
+                            range.Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                            range.Style.Border.Left.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                            range.Style.Border.Right.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                            range.Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                        }
+
+                        // Lưu file
+                        System.IO.FileInfo excelFile = new System.IO.FileInfo(saveDialog.FileName);
+                        excelPackage.SaveAs(excelFile);
+
+                        MessageBox.Show("Xuất file thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
-
-                    ws.Columns.AutoFit();
-                    wb.SaveAs(saveDialog.FileName);
-                    MessageBox.Show("Xuất file thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    // Cleanup
-                    wb.Close();
-                    excel.Quit();
-                    Marshal.ReleaseComObject(ws);
-                    Marshal.ReleaseComObject(wb);
-                    Marshal.ReleaseComObject(excel);
                 }
             }
             catch (Exception ex)
@@ -711,8 +792,127 @@ ORDER BY
                 MessageBox.Show("Có lỗi khi xuất file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        //---------------------- Xuất file Excel từ bảng Hóa Đơn ----------------------
-        // Button click events giữ nguyên như cũ
+        //---------------------- Xuất file Excel từ FlowLayoutPanel (Báo cáo theo ngày) ----------------------
+        private void btnXuatBaoCaoTheoNgay_Click(object sender, EventArgs e)
+        {
+            if (flp_baocaotheongay.Controls.Count == 0)
+            {
+                MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                SaveFileDialog saveDialog = new SaveFileDialog();
+                saveDialog.Filter = "Excel files (*.xlsx)|*.xlsx|All files (*.*)|*.*";
+                saveDialog.FilterIndex = 1;
+                saveDialog.FileName = "BaoCaoTheoNgay_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
+                if (saveDialog.ShowDialog() == DialogResult.OK)
+                {
+                    // KHÔNG CẦN DÒNG NÀO VỀ LICENSE HOẶC LICENSECONTEXT CHO V4.5.3.3
+
+                    using (ExcelPackage excelPackage = new ExcelPackage())
+                    {
+                        ExcelWorksheet worksheet = excelPackage.Workbook.Worksheets.Add("BaoCaoTheoNgay");
+
+                        // Tiêu đề báo cáo
+                        worksheet.Cells[1, 1].Value = "BÁO CÁO DOANH THU THEO NGÀY";
+                        worksheet.Cells[1, 1, 1, 8].Merge = true;
+                        worksheet.Cells[1, 1].Style.Font.Bold = true;
+                        worksheet.Cells[1, 1].Style.Font.Size = 16;
+                        worksheet.Cells[1, 1].Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center;
+
+                        // Header
+                        string[] headers = { "Mã HĐ", "Ngày bán", "Khách hàng", "Tổng tiền", "Mã KM", "Tiền giảm", "Thành tiền" };
+                        for (int i = 0; i < headers.Length; i++)
+                        {
+                            worksheet.Cells[3, i + 1].Value = headers[i];
+                            worksheet.Cells[3, i + 1].Style.Font.Bold = true;
+                            worksheet.Cells[3, i + 1].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                            worksheet.Cells[3, i + 1].Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.LightGray);
+                            worksheet.Cells[3, i + 1].Style.Border.BorderAround(OfficeOpenXml.Style.ExcelBorderStyle.Thin);
+                        }
+
+                        // Dữ liệu từ các panel
+                        int row = 4;
+                        foreach (Panel panel in flp_baocaotheongay.Controls)
+                        {
+                            string maHD = "", ngayBan = "", tenKH = "", tongTien = "", maKM = "", tienGiam = "", thanhTien = "";
+
+                            foreach (Control control in panel.Controls)
+                            {
+                                // ... (Phần lấy dữ liệu label giữ nguyên) ...
+                                if (control is Label label)
+                                {
+                                    if (label.Text.StartsWith("Mã ĐH:"))
+                                        maHD = label.Text.Replace("Mã ĐH: ", "");
+                                    else if (label.Text.StartsWith("Ngày:"))
+                                        ngayBan = label.Text.Replace("Ngày: ", "");
+                                    else if (label.Text.StartsWith("Khách hàng:"))
+                                        tenKH = label.Text.Replace("Khách hàng: ", "");
+                                    else if (label.Text.StartsWith("Tổng tiền:"))
+                                        tongTien = label.Text.Replace("Tổng tiền: ", "").Replace(" VNĐ", "").Replace(".", "").Replace(",", "");
+                                    else if (label.Text.StartsWith("Mã KM:"))
+                                        maKM = label.Text.Replace("Mã KM: ", "");
+                                    else if (label.Text.StartsWith("Tiền giảm:"))
+                                        tienGiam = label.Text.Replace("Tiền giảm: ", "").Replace(" VNĐ", "").Replace(".", "").Replace(",", "");
+                                    else if (label.Text.StartsWith("Thành tiền:"))
+                                        thanhTien = label.Text.Replace("Thành tiền: ", "").Replace(" VNĐ", "").Replace(".", "").Replace(",", "");
+                                }
+                            }
+
+                            // Ghi dữ liệu vào Excel
+                            worksheet.Cells[row, 1].Value = maHD;
+                            worksheet.Cells[row, 2].Value = ngayBan;
+                            worksheet.Cells[row, 3].Value = tenKH;
+
+                            if (decimal.TryParse(tongTien, out decimal tongTienValue))
+                                worksheet.Cells[row, 4].Value = tongTienValue;
+
+                            worksheet.Cells[row, 5].Value = maKM;
+
+                            if (decimal.TryParse(tienGiam, out decimal tienGiamValue))
+                                worksheet.Cells[row, 6].Value = tienGiamValue;
+
+                            if (decimal.TryParse(thanhTien, out decimal thanhTienValue))
+                                worksheet.Cells[row, 7].Value = thanhTienValue;
+
+                            // Định dạng số
+                            worksheet.Cells[row, 4].Style.Numberformat.Format = "#,##0";
+                            worksheet.Cells[row, 6].Style.Numberformat.Format = "#,##0";
+                            worksheet.Cells[row, 7].Style.Numberformat.Format = "#,##0";
+
+                            row++;
+                        }
+
+                        // Tự động điều chỉnh độ rộng cột
+                        worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
+
+                        // Thêm border cho toàn bộ dữ liệu
+                        using (OfficeOpenXml.ExcelRange range = worksheet.Cells[3, 1, row - 1, 7])
+                        {
+                            range.Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                            range.Style.Border.Left.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                            range.Style.Border.Right.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                            range.Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                        }
+
+                        // Lưu file
+                        System.IO.FileInfo excelFile = new System.IO.FileInfo(saveDialog.FileName);
+                        excelPackage.SaveAs(excelFile);
+
+                        MessageBox.Show("Xuất file thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Có lỗi khi xuất file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Các phương thức xuất khác giữ nguyên, nhưng sẽ sử dụng ExportToExcel mới
         private void btnXuatHoaDon_Click(object sender, EventArgs e)
         {
             if (dtgv_hoadon.Rows.Count > 0)
@@ -724,7 +924,7 @@ ORDER BY
                 MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
-        //---------------------- Xuất file Excel từ bảng thu chi  ----------------------
+
         private void btnXuatThuChi_Click(object sender, EventArgs e)
         {
             if (dgv_baocaothuchi.Rows.Count > 0)
@@ -737,7 +937,6 @@ ORDER BY
             }
         }
 
-        //---------------------- Xuất file Excel từ bảng Sách bán chạy theo tháng ----------------------
         private void btnXuatSachBanChayTheoThang_Click(object sender, EventArgs e)
         {
             if (dtgv_sachbanchay1.Rows.Count > 0)
@@ -749,7 +948,7 @@ ORDER BY
                 MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
-        //---------------------- Xuất file Excel từ bảng sách bán chạy mọi thời đại  ----------------------
+
         private void btnXuatSachBanChayAllTime_Click(object sender, EventArgs e)
         {
             if (dtgv_sachbanchay2.Rows.Count > 0)
@@ -759,243 +958,6 @@ ORDER BY
             else
             {
                 MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-        }
-        //---------------------- Xuất file Excel từ FlowLayoutPanel ----------------------
-        private void ExportFlowPanelToExcel(FlowLayoutPanel flowPanel, string sheetName)
-        {
-            try
-            {
-                SaveFileDialog saveDialog = new SaveFileDialog();
-                saveDialog.Filter = "Excel files (*.xlsx)|*.xlsx|All files (*.*)|*.*";
-                saveDialog.FilterIndex = 1;
-                saveDialog.FileName = sheetName + "_" + DateTime.Now.ToString("yyyyMMdd");
-
-                if (saveDialog.ShowDialog() == DialogResult.OK)
-                {
-                    Excel.Application excel = new Excel.Application();
-                    excel.Visible = false;
-                    Excel.Workbook wb = excel.Workbooks.Add(Excel.XlSheetType.xlWorksheet);
-                    Excel.Worksheet ws = (Excel.Worksheet)wb.ActiveSheet;
-                    ws.Name = sheetName;
-
-                    // Tạo header
-                    ws.Cells[1, 1] = "Ngày";
-                    ws.Cells[1, 2] = "Số lượng bán";
-                    ws.Cells[1, 3] = "Tổng tiền";
-
-                    // Định dạng header
-                    Excel.Range headerRange = ws.Range[ws.Cells[1, 1], ws.Cells[1, 3]];
-                    headerRange.Interior.Color = ColorTranslator.ToOle(Color.LightGray);
-                    headerRange.Font.Bold = true;
-
-                    int row = 2; // Bắt đầu từ dòng 2 (sau header)
-
-                    // Duyệt qua từng panel trong FlowLayoutPanel
-                    foreach (Panel panel in flowPanel.Controls)
-                    {
-                        string ngay = "", soLuong = "", tongTien = "";
-                        Label lblNgay = null;
-                        Label lblSoLuong = null;
-                        Label lblTongTien = null;
-
-                        // Tìm các Label theo Name
-                        foreach (Control ctrl in panel.Controls)
-                        {
-                            if (ctrl is Label)
-                            {
-                                if (ctrl.Name == "lblNgay")
-                                    lblNgay = (Label)ctrl;
-                                else if (ctrl.Name == "lblSoLuong")
-                                    lblSoLuong = (Label)ctrl;
-                                else if (ctrl.Name == "lblTongTien")
-                                    lblTongTien = (Label)ctrl;
-                            }
-                        }
-
-                        // Lấy giá trị từ các Label
-                        if (lblNgay != null)
-                            ngay = lblNgay.Text.Replace("Ngày: ", "");
-                        if (lblSoLuong != null)
-                            soLuong = lblSoLuong.Text.Replace("SL Bán: ", "");
-                        if (lblTongTien != null)
-                            tongTien = lblTongTien.Text.Replace("Tổng: ", "").Replace(" VNĐ", "");
-
-                        // Ghi dữ liệu vào Excel
-                        ws.Cells[row, 1] = ngay;
-                        ws.Cells[row, 2] = soLuong;
-                        ws.Cells[row, 3] = tongTien;
-
-                        row++;
-                    }
-
-                    // Tự động điều chỉnh độ rộng cột
-                    ws.Columns.AutoFit();
-
-                    // Thêm border cho toàn bộ dữ liệu
-                    Excel.Range dataRange = ws.Range[ws.Cells[1, 1], ws.Cells[row - 1, 3]];
-                    dataRange.Borders.LineStyle = Excel.XlLineStyle.xlContinuous;
-
-                    // Lưu file
-                    wb.SaveAs(saveDialog.FileName);
-                    MessageBox.Show("Xuất file thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    // Cleanup
-                    wb.Close();
-                    excel.Quit();
-                    Marshal.ReleaseComObject(ws);
-                    Marshal.ReleaseComObject(wb);
-                    Marshal.ReleaseComObject(excel);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Có lỗi khi xuất file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-        //---------------------- Xuất file Excel từ bảng Báo cáo theo ngày  ----------------------
-        private void btnXuatBaoCaoTheoNgay_Click(object sender, EventArgs e)
-        {
-            // Kiểm tra có dữ liệu để xuất không
-            if (flp_baocaotheongay.Controls.Count > 0)
-            {
-                // Cấu hình SaveFileDialog
-                SaveFileDialog saveFileDialog = new SaveFileDialog
-                {
-                    Filter = "Excel Files|*.xlsx",
-                    Title = "Xuất báo cáo theo ngày",
-                    FileName = "BaoCaoTheoNgay_" + DateTime.Now.ToString("yyyyMMdd") + ".xlsx"
-                };
-
-                // Nếu người dùng chọn nơi lưu file
-                if (saveFileDialog.ShowDialog() == DialogResult.OK)
-                {
-                    Excel.Application excelApp = null;
-                    Excel.Workbook workbook = null;
-                    Excel.Worksheet worksheet = null;
-
-                    try
-                    {
-                        // Tạo ứng dụng Excel mới
-                        excelApp = new Excel.Application();
-
-                        // Tạo workbook mới
-                        workbook = excelApp.Workbooks.Add(Type.Missing);
-
-                        // Chọn worksheet đầu tiên
-                        worksheet = (Excel.Worksheet)workbook.Sheets[1];
-
-                        // Đặt tên worksheet
-                        worksheet.Name = "Báo Cáo Theo Ngày";
-
-                        // Thêm tiêu đề báo cáo
-                        worksheet.Cells[1, 1] = "Báo Cáo Theo Ngày";
-                        Excel.Range titleRange = worksheet.Range[worksheet.Cells[1, 1], worksheet.Cells[1, 5]];
-                        titleRange.Merge();
-                        titleRange.Font.Bold = true;
-                        titleRange.Font.Size = 16;
-                        titleRange.HorizontalAlignment = Excel.XlHAlign.xlHAlignCenter;
-
-                        // Thêm thông tin ngày báo cáo
-                        worksheet.Cells[2, 1] = "Ngày báo cáo:";
-                        worksheet.Cells[2, 2] = DateTime.Now.ToString("dd/MM/yyyy");
-
-                        // Thêm header cho dữ liệu
-                        string[] headers = { "Mã Đơn Hàng", "Ngày", "Khách Hàng", "Tổng Số Lượng", "Tổng Tiền (VNĐ)" };
-                        for (int i = 0; i < headers.Length; i++)
-                        {
-                            worksheet.Cells[4, i + 1] = headers[i];
-                        }
-
-                        // Định dạng header
-                        Excel.Range headerRange = worksheet.Range[worksheet.Cells[4, 1], worksheet.Cells[4, headers.Length]];
-                        headerRange.Font.Bold = true;
-                        headerRange.Interior.Color = System.Drawing.ColorTranslator.ToOle(System.Drawing.Color.LightGray);
-
-                        // Duyệt qua các panel và điền dữ liệu
-                        int row = 5; // Bắt đầu từ dòng thứ 5
-                        foreach (Panel panel in flp_baocaotheongay.Controls)
-                        {
-                            // Trích xuất dữ liệu từ các Label trong panel
-                            string maHD = panel.Controls.OfType<Label>()
-                                .First(l => l.Text.StartsWith("Mã ĐH:")).Text.Replace("Mã ĐH: ", "");
-
-                            string ngayLap = panel.Controls.OfType<Label>()
-                                .First(l => l.Text.Contains("/")).Text.Replace("Ngày: ", "");
-
-                            string tenKhachHang = panel.Controls.OfType<Label>()
-                                .First(l => l.Text.StartsWith("Khách hàng:")).Text.Replace("Khách hàng: ", "");
-
-                            string tongSoLuong = panel.Controls.OfType<Label>()
-                                .First(l => l.Text.StartsWith("Tổng SL:")).Text.Replace("Tổng SL: ", "");
-
-                            string tongTien = panel.Controls.OfType<Label>()
-                                .First(l => l.Text.StartsWith("Tổng tiền:")).Text
-                                .Replace("Tổng tiền: ", "")
-                                .Replace(" VNĐ", "")
-                                .Replace(".", ""); // Loại bỏ dấu chấm ngăn cách hàng nghìn
-
-                            // Điền dữ liệu vào Excel
-                            worksheet.Cells[row, 1] = maHD;
-                            worksheet.Cells[row, 2] = ngayLap;
-                            worksheet.Cells[row, 3] = tenKhachHang;
-                            worksheet.Cells[row, 4] = tongSoLuong;
-                            worksheet.Cells[row, 5] = tongTien;
-
-                            row++;
-                        }
-
-                        // Tự động điều chỉnh độ rộng cột
-                        worksheet.Columns.AutoFit();
-
-                        // Thêm đường viền cho vùng dữ liệu
-                        Excel.Range dataRange = worksheet.Range[worksheet.Cells[4, 1], worksheet.Cells[row - 1, headers.Length]];
-                        dataRange.Borders.LineStyle = Excel.XlLineStyle.xlContinuous;
-                        dataRange.Borders.Color = System.Drawing.ColorTranslator.ToOle(System.Drawing.Color.Black);
-
-                        // Lưu file
-                        workbook.SaveAs(saveFileDialog.FileName,
-                            Type.Missing, Type.Missing, Type.Missing, Type.Missing,
-                            Type.Missing, Excel.XlSaveAsAccessMode.xlExclusive);
-
-                        // Thông báo xuất file thành công
-                        MessageBox.Show("Xuất báo cáo thành công!", "Thông báo",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    catch (Exception ex)
-                    {
-                        // Thông báo lỗi nếu có
-                        MessageBox.Show("Lỗi xuất báo cáo: " + ex.Message, "Lỗi",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                    finally
-                    {
-                        // Đóng và giải phóng tài nguyên Excel
-                        if (workbook != null)
-                            workbook.Close(false, Type.Missing, Type.Missing);
-
-                        if (excelApp != null)
-                            excelApp.Quit();
-
-                        // Giải phóng bộ nhớ
-                        System.Runtime.InteropServices.Marshal.ReleaseComObject(worksheet);
-                        System.Runtime.InteropServices.Marshal.ReleaseComObject(workbook);
-                        System.Runtime.InteropServices.Marshal.ReleaseComObject(excelApp);
-
-                        worksheet = null;
-                        workbook = null;
-                        excelApp = null;
-
-                        GC.Collect();
-                        GC.WaitForPendingFinalizers();
-                    }
-                }
-            }
-            else
-            {
-                // Thông báo không có dữ liệu
-                MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -1009,6 +971,11 @@ ORDER BY
             // Đảm bảo panel luôn có thể cuộn đến cuối
             flp_baocaotheongay.VerticalScroll.Visible = true;
             flp_baocaotheongay.VerticalScroll.LargeChange = flp_baocaotheongay.VerticalScroll.Maximum;
+        }
+
+        private void flp_baocaotheongay_Paint(object sender, PaintEventArgs e)
+        {
+
         }
     }
     }

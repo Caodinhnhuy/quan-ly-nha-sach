@@ -1,11 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Data;
 using System.Data.SqlClient;
-using System.Data;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace QL_NhaSach
 {
@@ -60,7 +54,7 @@ namespace QL_NhaSach
             StrDBName = "QL_NhaSachDo";
             StrConnect = @"Data Source=" + StrSeverName + ";Initial Catalog=" + StrDBName + ";Integrated Security=true";
             Connect = new SqlConnection(StrConnect);
-            Dset = new DataSet(StrConnect);
+            Dset = new DataSet();
         }
         public void openConnect()
         {
@@ -168,8 +162,14 @@ namespace QL_NhaSach
         public SqlDataAdapter getDataAdapter(string strSQL, string tablename)
         {
             openConnect();
+
+            // ✅ Nếu bảng đã tồn tại trong DataSet, thì clear trước khi fill lại
+            if (Dset.Tables[tablename] != null)
+                Dset.Tables[tablename].Clear();
+
             SqlDataAdapter ada = new SqlDataAdapter(strSQL, connect);
             ada.Fill(Dset, tablename);
+
             closeConnect();
             return ada;
         }

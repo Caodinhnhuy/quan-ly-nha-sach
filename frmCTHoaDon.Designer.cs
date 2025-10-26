@@ -50,6 +50,8 @@
             this.cbo_makm = new System.Windows.Forms.ComboBox();
             this.lbl_makm = new System.Windows.Forms.Label();
             this.pn_KH = new System.Windows.Forms.Panel();
+            this.btn_Xoa = new System.Windows.Forms.Button();
+            this.btn_SuaSL = new System.Windows.Forms.Button();
             this.txt_tienkhtra = new System.Windows.Forms.TextBox();
             this.label1 = new System.Windows.Forms.Label();
             this.pn_XoaThem = new System.Windows.Forms.Panel();
@@ -61,8 +63,6 @@
             this.txt_timkiemmasach = new System.Windows.Forms.TextBox();
             this.lbl_timkiemms = new System.Windows.Forms.Label();
             this.lblChonSach = new System.Windows.Forms.Label();
-            this.btn_SuaSL = new System.Windows.Forms.Button();
-            this.btn_XoaSach = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.nud_sl)).BeginInit();
             this.pn_HD.SuspendLayout();
             this.pn_KH.SuspendLayout();
@@ -104,6 +104,8 @@
             this.lstv_ChonSach.Size = new System.Drawing.Size(719, 267);
             this.lstv_ChonSach.TabIndex = 63;
             this.lstv_ChonSach.UseCompatibleStateImageBehavior = false;
+            this.lstv_ChonSach.ItemCheck += new System.Windows.Forms.ItemCheckEventHandler(this.lstv_ChonSach_ItemCheck);
+            this.lstv_ChonSach.SelectedIndexChanged += new System.EventHandler(this.lstv_ChonSach_SelectedIndexChanged);
             // 
             // nud_sl
             // 
@@ -272,12 +274,12 @@
             // 
             this.btn_xuathd.BackColor = System.Drawing.Color.SkyBlue;
             this.btn_xuathd.Font = new System.Drawing.Font("Tahoma", 10.25F, System.Drawing.FontStyle.Bold);
-            this.btn_xuathd.Location = new System.Drawing.Point(687, 214);
+            this.btn_xuathd.Location = new System.Drawing.Point(621, 209);
             this.btn_xuathd.Margin = new System.Windows.Forms.Padding(4);
             this.btn_xuathd.Name = "btn_xuathd";
             this.btn_xuathd.Size = new System.Drawing.Size(159, 42);
             this.btn_xuathd.TabIndex = 69;
-            this.btn_xuathd.Text = "XUẤT HÓA ĐƠN";
+            this.btn_xuathd.Text = "XUẤT HĐ";
             this.btn_xuathd.UseVisualStyleBackColor = false;
             this.btn_xuathd.Click += new System.EventHandler(this.btn_xuathd_Click);
             // 
@@ -335,7 +337,7 @@
             // pn_KH
             // 
             this.pn_KH.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
-            this.pn_KH.Controls.Add(this.btn_XoaSach);
+            this.pn_KH.Controls.Add(this.btn_Xoa);
             this.pn_KH.Controls.Add(this.btn_SuaSL);
             this.pn_KH.Controls.Add(this.txt_tienkhtra);
             this.pn_KH.Controls.Add(this.label1);
@@ -349,6 +351,26 @@
             this.pn_KH.Size = new System.Drawing.Size(901, 271);
             this.pn_KH.TabIndex = 71;
             this.pn_KH.Paint += new System.Windows.Forms.PaintEventHandler(this.pn_KH_Paint);
+            // 
+            // btn_Xoa
+            // 
+            this.btn_Xoa.Location = new System.Drawing.Point(520, 213);
+            this.btn_Xoa.Name = "btn_Xoa";
+            this.btn_Xoa.Size = new System.Drawing.Size(75, 38);
+            this.btn_Xoa.TabIndex = 75;
+            this.btn_Xoa.Text = "XÓA";
+            this.btn_Xoa.UseVisualStyleBackColor = true;
+            this.btn_Xoa.Click += new System.EventHandler(this.btn_Xoa_Click);
+            // 
+            // btn_SuaSL
+            // 
+            this.btn_SuaSL.Location = new System.Drawing.Point(418, 213);
+            this.btn_SuaSL.Name = "btn_SuaSL";
+            this.btn_SuaSL.Size = new System.Drawing.Size(75, 37);
+            this.btn_SuaSL.TabIndex = 74;
+            this.btn_SuaSL.Text = "SỬA SL";
+            this.btn_SuaSL.UseVisualStyleBackColor = true;
+            this.btn_SuaSL.Click += new System.EventHandler(this.btn_SuaSL_Click_1);
             // 
             // txt_tienkhtra
             // 
@@ -411,6 +433,7 @@
             this.txt_nhanvien.Name = "txt_nhanvien";
             this.txt_nhanvien.Size = new System.Drawing.Size(335, 32);
             this.txt_nhanvien.TabIndex = 37;
+            this.txt_nhanvien.TextChanged += new System.EventHandler(this.txt_nhanvien_TextChanged);
             // 
             // lbl_mahd
             // 
@@ -480,28 +503,6 @@
             this.lblChonSach.TabIndex = 70;
             this.lblChonSach.Text = "CHỌN SÁCH";
             // 
-            // btn_SuaSL
-            // 
-            this.btn_SuaSL.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
-            this.btn_SuaSL.Location = new System.Drawing.Point(418, 214);
-            this.btn_SuaSL.Name = "btn_SuaSL";
-            this.btn_SuaSL.Size = new System.Drawing.Size(75, 37);
-            this.btn_SuaSL.TabIndex = 72;
-            this.btn_SuaSL.Text = "SỬA SL";
-            this.btn_SuaSL.UseVisualStyleBackColor = true;
-            this.btn_SuaSL.Click += new System.EventHandler(this.btn_SuaSL_Click);
-            // 
-            // btn_XoaSach
-            // 
-            this.btn_XoaSach.Font = new System.Drawing.Font("Microsoft Sans Serif", 7.8F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
-            this.btn_XoaSach.Location = new System.Drawing.Point(526, 214);
-            this.btn_XoaSach.Name = "btn_XoaSach";
-            this.btn_XoaSach.Size = new System.Drawing.Size(63, 38);
-            this.btn_XoaSach.TabIndex = 73;
-            this.btn_XoaSach.Text = "XÓA";
-            this.btn_XoaSach.UseVisualStyleBackColor = true;
-            this.btn_XoaSach.Click += new System.EventHandler(this.btn_XoaSach_Click);
-            // 
             // frmCTHoaDon
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
@@ -564,7 +565,7 @@
         private System.Windows.Forms.Label lbl_makm;
         private System.Windows.Forms.ComboBox cbo_makm;
         private System.Windows.Forms.Button btn_addmakm;
-        private System.Windows.Forms.Button btn_XoaSach;
         private System.Windows.Forms.Button btn_SuaSL;
+        private System.Windows.Forms.Button btn_Xoa;
     }
 }

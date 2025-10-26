@@ -41,17 +41,18 @@
             this.crv_hd.Name = "crv_hd";
             this.crv_hd.Size = new System.Drawing.Size(800, 450);
             this.crv_hd.TabIndex = 0;
+
             // 
             // frmXuatHD
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.crv_hd = new CrystalDecisions.Windows.Forms.CrystalReportViewer();
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 450);
             this.Controls.Add(this.crv_hd);
             this.Name = "frmXuatHD";
             this.Text = "frmXuatHD";
             this.ResumeLayout(false);
-
         }
 
         #endregion

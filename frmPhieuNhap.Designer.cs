@@ -28,12 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.GiaNhap = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.SoLuong = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.TenSach = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.MaSach = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.dtgv_ctpn = new System.Windows.Forms.DataGridView();
-            this.ThanhTien = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.btn_luu = new System.Windows.Forms.Button();
             this.btn_sua = new System.Windows.Forms.Button();
             this.btn_xoa = new System.Windows.Forms.Button();
@@ -52,65 +47,38 @@
             this.label3 = new System.Windows.Forms.Label();
             this.txt_maphieu = new System.Windows.Forms.TextBox();
             this.label2 = new System.Windows.Forms.Label();
+            this.MaSach = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.NGAYNHAP = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.TenSach = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.SoLuong = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.GiaNhap = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.ThanhTien = new System.Windows.Forms.DataGridViewTextBoxColumn();
             ((System.ComponentModel.ISupportInitialize)(this.dtgv_ctpn)).BeginInit();
             this.SuspendLayout();
-            // 
-            // GiaNhap
-            // 
-            this.GiaNhap.HeaderText = "Giá nhập";
-            this.GiaNhap.MinimumWidth = 6;
-            this.GiaNhap.Name = "GiaNhap";
-            this.GiaNhap.Width = 125;
-            // 
-            // SoLuong
-            // 
-            this.SoLuong.HeaderText = "Số lượng";
-            this.SoLuong.MinimumWidth = 6;
-            this.SoLuong.Name = "SoLuong";
-            this.SoLuong.Width = 125;
-            // 
-            // TenSach
-            // 
-            this.TenSach.HeaderText = "Tên sách";
-            this.TenSach.MinimumWidth = 6;
-            this.TenSach.Name = "TenSach";
-            this.TenSach.Width = 125;
-            // 
-            // MaSach
-            // 
-            this.MaSach.HeaderText = "Mã sách";
-            this.MaSach.MinimumWidth = 6;
-            this.MaSach.Name = "MaSach";
-            this.MaSach.Width = 125;
             // 
             // dtgv_ctpn
             // 
             this.dtgv_ctpn.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dtgv_ctpn.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.MaSach,
+            this.NGAYNHAP,
             this.TenSach,
             this.SoLuong,
             this.GiaNhap,
             this.ThanhTien});
-            this.dtgv_ctpn.Location = new System.Drawing.Point(511, 198);
+            this.dtgv_ctpn.Location = new System.Drawing.Point(486, 169);
             this.dtgv_ctpn.Name = "dtgv_ctpn";
             this.dtgv_ctpn.RowHeadersWidth = 51;
             this.dtgv_ctpn.RowTemplate.Height = 24;
-            this.dtgv_ctpn.Size = new System.Drawing.Size(676, 289);
+            this.dtgv_ctpn.Size = new System.Drawing.Size(900, 351);
             this.dtgv_ctpn.TabIndex = 40;
-            // 
-            // ThanhTien
-            // 
-            this.ThanhTien.HeaderText = "Thành tiền";
-            this.ThanhTien.MinimumWidth = 6;
-            this.ThanhTien.Name = "ThanhTien";
-            this.ThanhTien.Width = 125;
+            this.dtgv_ctpn.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dtgv_ctpn_CellClick);
             // 
             // btn_luu
             // 
             this.btn_luu.BackColor = System.Drawing.Color.SkyBlue;
             this.btn_luu.Font = new System.Drawing.Font("Tahoma", 10.2F, System.Drawing.FontStyle.Bold);
-            this.btn_luu.Location = new System.Drawing.Point(855, 527);
+            this.btn_luu.Location = new System.Drawing.Point(853, 553);
             this.btn_luu.Name = "btn_luu";
             this.btn_luu.Size = new System.Drawing.Size(89, 45);
             this.btn_luu.TabIndex = 39;
@@ -122,7 +90,7 @@
             // 
             this.btn_sua.BackColor = System.Drawing.Color.SkyBlue;
             this.btn_sua.Font = new System.Drawing.Font("Tahoma", 10.2F, System.Drawing.FontStyle.Bold);
-            this.btn_sua.Location = new System.Drawing.Point(655, 527);
+            this.btn_sua.Location = new System.Drawing.Point(653, 553);
             this.btn_sua.Name = "btn_sua";
             this.btn_sua.Size = new System.Drawing.Size(89, 45);
             this.btn_sua.TabIndex = 38;
@@ -134,7 +102,7 @@
             // 
             this.btn_xoa.BackColor = System.Drawing.Color.SkyBlue;
             this.btn_xoa.Font = new System.Drawing.Font("Tahoma", 10.2F, System.Drawing.FontStyle.Bold);
-            this.btn_xoa.Location = new System.Drawing.Point(462, 528);
+            this.btn_xoa.Location = new System.Drawing.Point(460, 554);
             this.btn_xoa.Name = "btn_xoa";
             this.btn_xoa.Size = new System.Drawing.Size(89, 45);
             this.btn_xoa.TabIndex = 37;
@@ -146,7 +114,7 @@
             // 
             this.btn_them.BackColor = System.Drawing.Color.SkyBlue;
             this.btn_them.Font = new System.Drawing.Font("Tahoma", 10.2F, System.Drawing.FontStyle.Bold);
-            this.btn_them.Location = new System.Drawing.Point(279, 528);
+            this.btn_them.Location = new System.Drawing.Point(278, 555);
             this.btn_them.Name = "btn_them";
             this.btn_them.Size = new System.Drawing.Size(92, 44);
             this.btn_them.TabIndex = 36;
@@ -194,9 +162,9 @@
             // 
             this.txt_tensach.Location = new System.Drawing.Point(255, 310);
             this.txt_tensach.Name = "txt_tensach";
-            this.txt_tensach.ReadOnly = true;
             this.txt_tensach.Size = new System.Drawing.Size(181, 22);
-            this.txt_tensach.TabIndex = 31;
+            this.txt_tensach.TabIndex = 8;
+            this.txt_tensach.Leave += new System.EventHandler(this.txt_tensach_Leave);
             // 
             // label6
             // 
@@ -216,7 +184,6 @@
             this.cbo_masach.Name = "cbo_masach";
             this.cbo_masach.Size = new System.Drawing.Size(181, 24);
             this.cbo_masach.TabIndex = 29;
-
             // 
             // label5
             // 
@@ -232,17 +199,18 @@
             // 
             // txt_nhanvien
             // 
-            this.txt_nhanvien.Location = new System.Drawing.Point(593, 152);
+            this.txt_nhanvien.Location = new System.Drawing.Point(593, 141);
             this.txt_nhanvien.Name = "txt_nhanvien";
             this.txt_nhanvien.Size = new System.Drawing.Size(175, 22);
             this.txt_nhanvien.TabIndex = 27;
+            this.txt_nhanvien.TextChanged += new System.EventHandler(this.txt_nhanvien_TextChanged);
             // 
             // label4
             // 
             this.label4.AutoSize = true;
             this.label4.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
             this.label4.ForeColor = System.Drawing.Color.Maroon;
-            this.label4.Location = new System.Drawing.Point(481, 148);
+            this.label4.Location = new System.Drawing.Point(481, 138);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(106, 25);
             this.label4.TabIndex = 26;
@@ -250,7 +218,7 @@
             // 
             // dtp_ngaynhap
             // 
-            this.dtp_ngaynhap.Location = new System.Drawing.Point(977, 151);
+            this.dtp_ngaynhap.Location = new System.Drawing.Point(977, 141);
             this.dtp_ngaynhap.Name = "dtp_ngaynhap";
             this.dtp_ngaynhap.Size = new System.Drawing.Size(200, 22);
             this.dtp_ngaynhap.TabIndex = 25;
@@ -260,7 +228,7 @@
             this.label3.AutoSize = true;
             this.label3.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
             this.label3.ForeColor = System.Drawing.Color.Maroon;
-            this.label3.Location = new System.Drawing.Point(858, 148);
+            this.label3.Location = new System.Drawing.Point(858, 138);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(113, 25);
             this.label3.TabIndex = 24;
@@ -268,27 +236,76 @@
             // 
             // txt_maphieu
             // 
-            this.txt_maphieu.Location = new System.Drawing.Point(291, 149);
+            this.txt_maphieu.Location = new System.Drawing.Point(291, 139);
             this.txt_maphieu.Name = "txt_maphieu";
             this.txt_maphieu.Size = new System.Drawing.Size(138, 22);
             this.txt_maphieu.TabIndex = 23;
+            this.txt_maphieu.TextChanged += new System.EventHandler(this.txt_maphieu_TextChanged);
             // 
             // label2
             // 
             this.label2.AutoSize = true;
             this.label2.Font = new System.Drawing.Font("Tahoma", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
             this.label2.ForeColor = System.Drawing.Color.Maroon;
-            this.label2.Location = new System.Drawing.Point(113, 145);
+            this.label2.Location = new System.Drawing.Point(111, 139);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(148, 24);
             this.label2.TabIndex = 22;
             this.label2.Text = "Mã phiếu nhập:";
             // 
+            // MaSach
+            // 
+            this.MaSach.DataPropertyName = "MASACH";
+            this.MaSach.HeaderText = "Mã sách";
+            this.MaSach.MinimumWidth = 6;
+            this.MaSach.Name = "MaSach";
+            this.MaSach.Width = 124;
+            // 
+            // NGAYNHAP
+            // 
+            this.NGAYNHAP.DataPropertyName = "NGAYNHAP";
+            this.NGAYNHAP.HeaderText = "Ngày nhập";
+            this.NGAYNHAP.MinimumWidth = 6;
+            this.NGAYNHAP.Name = "NGAYNHAP";
+            this.NGAYNHAP.Width = 125;
+            // 
+            // TenSach
+            // 
+            this.TenSach.DataPropertyName = "TENSACH";
+            this.TenSach.HeaderText = "Tên sách";
+            this.TenSach.MinimumWidth = 6;
+            this.TenSach.Name = "TenSach";
+            this.TenSach.Width = 124;
+            // 
+            // SoLuong
+            // 
+            this.SoLuong.DataPropertyName = "SOLUONG";
+            this.SoLuong.HeaderText = "Số lượng";
+            this.SoLuong.MinimumWidth = 6;
+            this.SoLuong.Name = "SoLuong";
+            this.SoLuong.Width = 125;
+            // 
+            // GiaNhap
+            // 
+            this.GiaNhap.DataPropertyName = "GIANHAP";
+            this.GiaNhap.HeaderText = "Giá nhập";
+            this.GiaNhap.MinimumWidth = 6;
+            this.GiaNhap.Name = "GiaNhap";
+            this.GiaNhap.Width = 124;
+            // 
+            // ThanhTien
+            // 
+            this.ThanhTien.DataPropertyName = "THANHTIEN";
+            this.ThanhTien.HeaderText = "Thành tiền";
+            this.ThanhTien.MinimumWidth = 6;
+            this.ThanhTien.Name = "ThanhTien";
+            this.ThanhTien.Width = 124;
+            // 
             // frmPhieuNhap
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1324, 674);
+            this.ClientSize = new System.Drawing.Size(1541, 674);
             this.Controls.Add(this.dtgv_ctpn);
             this.Controls.Add(this.btn_luu);
             this.Controls.Add(this.btn_sua);
@@ -318,12 +335,7 @@
         }
 
         #endregion
-        private System.Windows.Forms.DataGridViewTextBoxColumn GiaNhap;
-        private System.Windows.Forms.DataGridViewTextBoxColumn SoLuong;
-        private System.Windows.Forms.DataGridViewTextBoxColumn TenSach;
-        private System.Windows.Forms.DataGridViewTextBoxColumn MaSach;
         private System.Windows.Forms.DataGridView dtgv_ctpn;
-        private System.Windows.Forms.DataGridViewTextBoxColumn ThanhTien;
         private System.Windows.Forms.Button btn_luu;
         private System.Windows.Forms.Button btn_sua;
         private System.Windows.Forms.Button btn_xoa;
@@ -342,5 +354,11 @@
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.TextBox txt_maphieu;
         private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.DataGridViewTextBoxColumn MaSach;
+        private System.Windows.Forms.DataGridViewTextBoxColumn NGAYNHAP;
+        private System.Windows.Forms.DataGridViewTextBoxColumn TenSach;
+        private System.Windows.Forms.DataGridViewTextBoxColumn SoLuong;
+        private System.Windows.Forms.DataGridViewTextBoxColumn GiaNhap;
+        private System.Windows.Forms.DataGridViewTextBoxColumn ThanhTien;
     }
 }

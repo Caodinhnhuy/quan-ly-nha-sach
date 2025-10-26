@@ -51,16 +51,28 @@ namespace QL_NhaSach
                 this.Close(); 
             }
         }
-
         private void frmTrangChu_Load(object sender, EventArgs e)
         {
-            if(role== "Staff")
+            Session.Role = role;
+            Session.Username = username;
+
+            if (Session.Role == "Staff")
             {
-                btn_nhanvien.Enabled = false;
-                btn_taikhoan.Enabled = false;
-                btn_km.Enabled=false;
+                btn_taikhoan.Enabled = true;
+                btn_nhanvien.Enabled = false;  
+                btn_km.Enabled = false;
             }
-            
+            else if (Session.Role == "Admin")
+            {
+                btn_taikhoan.Enabled = true;
+                btn_nhanvien.Enabled = true;
+                btn_km.Enabled = true;
+            }
+        }
+        public static class Session
+        {
+            public static string Username { get; set; }
+            public static string Role { get; set; }
         }
 
         private void btn_sach_Click(object sender, EventArgs e)
@@ -95,14 +107,20 @@ namespace QL_NhaSach
 
         private void btn_nhanvien_Click(object sender, EventArgs e)
         {
+            if (role == "Staff")
+            {
+                MessageBox.Show("Bạn chưa đủ quyền hạn để truy cập mục Nhân viên!",
+                    "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             openChildForm(new frmNhanVien());
-            lbl_trangchu.Text=btn_nhanvien.Text;
+            lbl_trangchu.Text = btn_nhanvien.Text;
         }
 
         private void btn_taikhoan_Click(object sender, EventArgs e)
         {
-            openChildForm(new frmTaiKhoan());
-            lbl_trangchu.Text=btn_taikhoan.Text;
+            openChildForm(new frmTaiKhoan(role, username));
+            lbl_trangchu.Text = btn_taikhoan.Text;
         }
 
         private void btn_hoadon_Click(object sender, EventArgs e)
@@ -124,7 +142,13 @@ namespace QL_NhaSach
 
         private void btn_km_Click(object sender, EventArgs e)
         {
-            openChildForm(new frmKhuyenMai());  
+            if (role == "Staff")
+            {
+                MessageBox.Show("Bạn chưa đủ quyền hạn để truy cập mục Khuyến mãi!",
+                    "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            openChildForm(new frmKhuyenMai());
             lbl_trangchu.Text = btn_km.Text;
         }
 
@@ -135,7 +159,7 @@ namespace QL_NhaSach
 
         private void btnPhieuNhap_Click(object sender, EventArgs e)
         {
-            openChildForm(new frmPhieuNhap());
+            openChildForm(new frmPhieuNhap(MANV));
             lbl_trangchu.Text = btnPhieuNhap.Text;
         }
 
@@ -143,6 +167,46 @@ namespace QL_NhaSach
         {
             openChildForm(new frmKho());
             lbl_trangchu.Text = btnKho.Text;
+        }
+        private void CheckSoLuongSach()
+        {
+            try
+            {
+                DBConnect db = new DBConnect();
+                string sql = "SELECT MASACH, TENSACH, SL FROM SACH WHERE SL < 50";
+                DataTable dt = db.getDataTable(sql, "SachCanhBao");
+
+                if (dt != null && dt.Rows.Count > 0)
+                {
+                    string message = "⚠️ Các sách có số lượng dưới 50:\n\n";
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        message += $"{row["MASACH"]} - {row["TENSACH"]}: còn {row["SL"]}\n";
+                    }
+
+                    MessageBox.Show(message, "Cảnh báo kho sách",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+                    // Đổi màu nút Kho để cảnh báo
+                    btnKho.BackColor = Color.Red;
+                    btnKho.ForeColor = Color.White;
+                }
+                else
+                {
+                    // Reset màu nút nếu không còn cảnh báo
+                    btnKho.BackColor = SystemColors.Control;
+                    btnKho.ForeColor = Color.Black;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi kiểm tra kho: " + ex.Message,
+                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        private void frmTrangChu_Shown(object sender, EventArgs e)
+        {
+            CheckSoLuongSach();
         }
     }
 }
